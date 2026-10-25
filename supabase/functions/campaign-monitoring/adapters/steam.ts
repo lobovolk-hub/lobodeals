@@ -20,6 +20,7 @@ import { fetchOfficialPage, fetchOfficialText } from '../_shared/http.ts'
 import { extractExactEnglishDateTimes } from '../_shared/time.ts'
 import { currentCampaignEvidence, sourceExplicitlyEndsCampaign, verifyKnownCampaigns } from '../_shared/verification.ts'
 import type {
+  AdapterDiagnostic,
   AdapterResult,
   DetectedCampaign,
   KnownCampaign,
@@ -35,6 +36,19 @@ const NEWS_API_URL =
 const MONTH =
   '(January|February|March|April|May|June|July|August|September|October|November|December)'
 const CAMPAIGN_KIND = '(?:sale|fest|festival|promotion|deals?)'
+
+// Valve defines Next Fest as a demo event, separately from themed sale events.
+// Classification is not lifecycle evidence: never manufacture END for exclusions.
+function steamCommercialEligibility(name: string, description: string): boolean {
+  if (/\bnext\s+fest\b/i.test(name)) return false
+  const text = `${name} ${description}`
+  const commercial = /\b(?:sales?|deals?|discounts?|savings|save up to)\b/i.test(text)
+  if (/\b(?:demos?|free games?|free weekends?|giveaways?)\b/i.test(text) && !commercial) return false
+  // A sale may also offer demos; demos alone are insufficient, not a veto on
+  // an independently established commercial campaign.
+  return isSaleCampaignText(text) &&
+    !isExcludedCampaignText(text.replace(/\bdemos?\b/gi, '')) && commercial
+}
 
 type SteamPartnerEvent = Readonly<{
   event_name?: unknown
@@ -828,7 +842,8 @@ async function discoverLiveCampaigns(
   fetcher: typeof fetch,
   homeHtml: string,
   upcoming: readonly DetectedCampaign[],
-  inspectedPages: Map<string, string>
+  inspectedPages: Map<string, string>,
+  diagnostics: AdapterDiagnostic[]
 ): Promise<readonly DetectedCampaign[]> {
   const links = uniqueBy(
     extractAnchors(homeHtml, STORE_HOME_URL).filter(({ href }) => {
@@ -855,8 +870,14 @@ async function discoverLiveCampaigns(
       const description =
         extractMeta(html, 'og:description') ?? extractMeta(html, 'description') ?? ''
       if (!title) return null
-      if (!isSaleCampaignText(`${title} ${description}`)) return null
-      if (isExcludedCampaignText(`${title} ${description}`)) return null
+      // The official calendar's themed Sales section is positive commercial
+      // evidence. A generic Store "Fest" label alone is not.
+      const calendarSale = upcoming.some(entry => comparableName(entry.name) === comparableName(title))
+      if (/\bnext\s+fest\b/i.test(title) ||
+          (!calendarSale && !steamCommercialEligibility(title, description))) {
+        diagnostics.push({ code: 'STEAM_EVENT_OUTSIDE_SALES_SCOPE', sourceUrl: officialUrl.toString() })
+        return null
+      }
 
       const matchingUpcoming = upcoming.find(
         (entry) => comparableName(entry.name) === comparableName(title)
@@ -1012,6 +1033,7 @@ export const runSteamAdapter: StoreAdapter = async ({
   const upcoming = parseUpcomingCalendar(calendarHtml)
   const inspectedPages = new Map<string, string>()
   const matchedNews = new Map<string, SteamNewsItem>()
+  const diagnostics: AdapterDiagnostic[] = []
   const [storeLive, newsConfirmed, explicitlyEndedSourceUids] =
     await Promise.all([
       discoverLiveCampaigns(
@@ -1019,7 +1041,8 @@ export const runSteamAdapter: StoreAdapter = async ({
         fetch,
         homeHtml,
         upcoming,
-        inspectedPages
+        inspectedPages,
+        diagnostics
       ),
       discoverSteamNewsCampaigns(
         now,
@@ -1059,6 +1082,7 @@ export const runSteamAdapter: StoreAdapter = async ({
       NEWS_API_URL,
     ],
     coverage: 'partial',
+    ...(diagnostics.length ? { diagnostics } : {}),
     ...currentCampaignEvidence([
       ...live,
       ...upcoming.filter(

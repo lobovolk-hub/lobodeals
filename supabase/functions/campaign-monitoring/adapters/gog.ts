@@ -22,6 +22,7 @@ import { currentCampaignEvidence, sourceExplicitlyEndsCampaign } from '../_share
 import {
   AdapterError,
   type AdapterResult,
+  type AdapterDiagnostic,
   type DetectedCampaign,
   type KnownCampaign,
   type SourceBoundary,
@@ -47,8 +48,13 @@ function isGogPromotionText(value: string): boolean {
   return isSaleCampaignText(words) || /\bpromo(?:tion)?\b/i.test(words)
 }
 
-function usefulCampaignName(value: string): boolean {
-  return isGogPromotionText(value) && !isGiveawayOnly(value) &&
+function usefulCampaignName(value: string, structured = false): boolean {
+  const name = value.trim()
+  // Reject marketing sentences rather than editing them into invented titles.
+  if (name.length < 3 || name.length > 120 ||
+      /%|\{\{|\}\}|\b(?:browse deals|shop now|buy now|learn more|view all|up to|on sale)\b|\b\d+\s*(?:h|m|s|hours?|minutes?|seconds?)\s+left\b/i.test(name) ||
+      /^(?:over|more than|save|discover|browse|shop|buy|check out|there are|we |you )\b/i.test(name)) return false
+  return (structured || isGogPromotionText(value)) && !isGiveawayOnly(value) &&
     !/^(?:\d[\d,+.]*\+?\s+)?(?:games?|deals|titles|products)(?:\s+(?:on sale|up to\b.*))?$/i.test(value.trim()) &&
     !/^(?:all\s+)?(?:sales|deals|promotions|promos)$/i.test(value.trim())
 }
@@ -74,9 +80,9 @@ function currentPromotionCandidates(raw: string): readonly CampaignCandidate[] {
       throw unavailable()
     }
     const name = [title, bigThingy.text].find((value): value is string =>
-      typeof value === 'string' && usefulCampaignName(value)
+      typeof value === 'string' && usefulCampaignName(value, true)
     )
-    if (!name || isGiveawayOnly(`${title} ${bigThingy.text ?? ''}`)) return []
+    if (isGiveawayOnly(`${title} ${bigThingy.text ?? ''}`)) return []
     let artworkUrl: string | undefined
     if (typeof bigThingy.background === 'string') {
       try {
@@ -84,7 +90,7 @@ function currentPromotionCandidates(raw: string): readonly CampaignCandidate[] {
         if (/^images(?:-\d+)?\.gog-statics\.com$/i.test(url.hostname) && isSafeArtworkUrl(url.href)) artworkUrl = url.href
       } catch { /* Optional banner metadata. */ }
     }
-    return [{ officialUrl, label: name.trim(), promotionName: name.trim(),
+    return [{ officialUrl, label: name?.trim() ?? title.trim(), promotionName: name?.trim(),
       sourceUrl: CURRENT_PROMOTIONS_URL, artworkUrl }]
   })
 }
@@ -562,18 +568,18 @@ async function verifyCandidates(
 ): Promise<Readonly<{
   campaigns: readonly DetectedCampaign[]
   rejectedIdentities: ReadonlySet<string>
+  diagnostics: readonly AdapterDiagnostic[]
 }>> {
   const knownSourceUids = knownSourceUidsByIdentity(knownCampaigns)
   const rejectedIdentities = new Set<string>()
+  const diagnostics: AdapterDiagnostic[] = []
   const settled = await Promise.allSettled(
     candidates.map(async (candidate): Promise<DetectedCampaign | null> => {
-      const rejectIdentity = (): null => {
-        // Structured promotion identity is required evidence, not an auxiliary
-        // Home/News guess. Its broken landing must remain an explicit failure.
-        if (candidate.promotionName) {
-          throw new AdapterError('OFFICIAL_CAMPAIGN_DISCOVERY_UNAVAILABLE',
-            'A structured GOG promotion no longer exposes compatible campaign identity')
-        }
+      const rejectIdentity = (reason: string): null => {
+        // Candidate failure is not END. A verified peer may still be published,
+        // but unresolved coverage must remain explicit in the run outcome.
+        diagnostics.push({ code: 'GOG_CAMPAIGN_UNVERIFIED', sourceUrl: candidate.officialUrl,
+          reason: `${reason}; discovery=${candidate.sourceUrl}` })
         rejectedIdentities.add(campaignIdentityUrl(candidate.officialUrl)!.toLowerCase())
         return null
       }
@@ -581,22 +587,26 @@ async function verifyCandidates(
       if (!page) {
         // Even a structured tab still needs its own successful landing under
         // the current contract. Omit it, never fabricate it from the tab alone.
-        rejectedIdentities.add(campaignIdentityUrl(candidate.officialUrl)!.toLowerCase())
-        return null
+        return rejectIdentity('SOURCE_UNAVAILABLE')
       }
       const identityUrl = campaignIdentityUrl(page.url || candidate.officialUrl)
       if (!identityUrl || !isCampaignPageUrl(identityUrl) ||
-          identityUrl.toLowerCase() !== campaignIdentityUrl(candidate.officialUrl)!.toLowerCase()) return rejectIdentity()
+          identityUrl.toLowerCase() !== campaignIdentityUrl(candidate.officialUrl)!.toLowerCase()) return rejectIdentity(`INCOMPATIBLE_IDENTITY; final=${page.url}`)
 
       if (gogPromoPageEvidence(page, candidate.officialUrl, candidate.promotionName ?? candidate.label).kind === 'generic') return null
 
-      const name = candidate.promotionName ?? campaignName(page.text, candidate.label, candidate.articleHtml)
+      // An article title can name this campaign only when it links one identity.
+      const articleLinks = candidate.articleHtml ? campaignLinks(candidate.articleHtml, candidate.sourceUrl) : []
+      const articleIdentities = new Set(articleLinks.map(link => campaignIdentityUrl(link.href)))
+      const namingArticle = articleIdentities.size === 1 && articleIdentities.has(identityUrl)
+        ? candidate.articleHtml : undefined
+      const name = candidate.promotionName ?? campaignName(page.text, candidate.label, namingArticle)
       const pageRecognized =
         /<h[1-3]\b[^>]*>/i.test(page.text) ||
         /<script\b[^>]*id=["']gogcom-store-state["'][^>]*>/i.test(page.text) ||
         extractMeta(page.text, 'og:title') !== null
       if (!name || !pageRecognized) {
-        return rejectIdentity()
+        return rejectIdentity(!name ? 'UNRELIABLE_NAME' : 'UNRECOGNIZED_PAGE')
       }
 
       const publication = candidate.articleHtml
@@ -643,7 +653,9 @@ async function verifyCandidates(
         lifecycleBasis: 'official-source',
         ends,
         officialUrl: identityUrl,
-        sourceUrl: candidate.sourceUrl,
+        sourceUrl: candidate.promotionName || name === candidate.label ||
+          (namingArticle && name === extractMeta(namingArticle, 'og:title'))
+          ? candidate.sourceUrl : identityUrl,
         artworkUrl,
       })
     })
@@ -673,8 +685,8 @@ async function verifyCandidates(
         lifecycleBasis: 'official-source',
         ends,
         officialUrl: existing.officialUrl,
-        sourceUrl:
-          entry.sourceUrl === HOME_URL ? existing.sourceUrl : entry.sourceUrl,
+        // Keep the provenance of the selected name when merging another source.
+        sourceUrl: existing.sourceUrl,
         artworkUrl: existing.artworkUrl ?? entry.artworkUrl,
       })
     )
@@ -683,15 +695,16 @@ async function verifyCandidates(
   if (![...merged.values()].some(entry => entry.state !== 'ended') &&
       (rejectedIdentities.size > 0 || hasUnresolvedArticles)) {
     throw new AdapterError('OFFICIAL_CAMPAIGN_DISCOVERY_UNAVAILABLE',
-      'GOG discovery contains unresolved campaign candidates without independently verified campaigns')
+      'GOG discovery contains unresolved campaign candidates (including structured promotions) without independently verified campaigns')
   }
-  return { campaigns: [...merged.values()], rejectedIdentities }
+  return { campaigns: [...merged.values()], rejectedIdentities, diagnostics }
 }
 
 async function verifyKnownGogCampaigns(
   fetcher: typeof fetch,
   knownCampaigns: readonly KnownCampaign[],
-  now: Date
+  now: Date,
+  diagnostics: AdapterDiagnostic[]
 ): Promise<readonly string[]> {
   const eligible = knownCampaigns.filter((known) => {
     try {
@@ -699,7 +712,7 @@ async function verifyKnownGogCampaigns(
         new URL(known.officialUrl).hostname
 
       return (
-        known.officialUrl !== known.sourceUrl &&
+        (known.officialUrl !== known.sourceUrl || isCampaignPageUrl(known.officialUrl)) &&
         (
           hostname === 'www.gog.com' ||
           hostname === 'gog.com'
@@ -755,9 +768,13 @@ async function verifyKnownGogCampaigns(
         if (!page || campaignIdentityUrl(page.url) !== campaignIdentityUrl(officialUrl)) return []
         return knownAtUrl.flatMap((known) => {
           const evidence = gogPromoPageEvidence(page, officialUrl, known.name)
-          return gogCampaignExplicitlyEnded(page.text) ||
-            (evidence.kind === 'generic' && evidence.country === 'US')
-            ? [known.sourceUid] : []
+          if (evidence.kind === 'generic') {
+            // A missing campaign page (even a US soft-404) is not an official
+            // commercial end. Preserve the known row until positive evidence.
+            diagnostics.push({ code: 'GOG_CAMPAIGN_END_UNVERIFIED', sourceUrl: officialUrl })
+            return []
+          }
+          return gogCampaignExplicitlyEnded(page.text) ? [known.sourceUid] : []
         })
       }
     )
@@ -792,6 +809,10 @@ async function enrichKnownGogCampaigns(
     isCampaignPageUrl(known.officialUrl) &&
     !detected.find(entry => entry.sourceUid === known.sourceUid)?.ends
   ).map(async (known): Promise<DetectedCampaign | null> => {
+    const current = detected.find(entry => entry.sourceUid === known.sourceUid)
+    const name = current?.name ?? known.name
+    // Timing evidence does not make a previously stored descriptive name official.
+    if (!usefulCampaignName(name, true)) return null
     const article = await fetchCandidatePage(fetcher, known.sourceUrl)
     if (!article || campaignIdentityUrl(article.url) !== campaignIdentityUrl(known.sourceUrl)) return null
     // Scope timing to the saved announcement, never page navigation or related news.
@@ -821,10 +842,9 @@ async function enrichKnownGogCampaigns(
     const headings = [...page.text.matchAll(/<h[1-3]\b[^>]*>([\s\S]*?)<\/h[1-3]>/gi)]
       .map(match => textFromHtml(match[1]))
     if (![...headings, extractMeta(page.text, 'og:title') ?? ''].some(text => containsName(text, known.name))) return null
-    const current = detected.find(entry => entry.sourceUid === known.sourceUid)
     return campaign({
       sourceUid: known.sourceUid,
-      name: current?.name ?? known.name,
+      name,
       storeSlug: 'gog',
       state: expireAtExactEnd('live', ends, now),
       lifecycleBasis: 'official-source',
@@ -864,13 +884,14 @@ export const runGogAdapter: StoreAdapter = async ({
     })
   )
   const { candidates: newsCandidates, failedArticleIdentities } = await discoverNewsCandidates(fetch, feedXml)
-  const { campaigns: detected, rejectedIdentities } = await verifyCandidates(
+  const { campaigns: detected, rejectedIdentities, diagnostics: candidateDiagnostics } = await verifyCandidates(
     now,
     fetch,
     [...currentCandidates, ...homeCandidates, ...newsCandidates],
     knownCampaigns,
     failedArticleIdentities.size > 0
   )
+  const diagnostics = [...candidateDiagnostics]
   // Rejection is not END evidence. Do not reinterpret the same unresolved
   // landing through auxiliary enrichment or known-campaign retirement.
   const verifiableKnown = knownCampaigns.filter(known =>
@@ -898,7 +919,8 @@ export const runGogAdapter: StoreAdapter = async ({
             campaignIdentityUrl(candidate.officialUrl) === campaignIdentityUrl(known.officialUrl)
           )
         ),
-        now
+        now,
+        diagnostics
       )
     ).filter(
       (sourceUid) =>
@@ -910,6 +932,10 @@ export const runGogAdapter: StoreAdapter = async ({
     sourceUrl: HOME_URL,
     sourceUrls: [HOME_URL, NEWS_FEED_URL, CURRENT_PROMOTIONS_URL],
     coverage: 'partial',
+    ...(diagnostics.length || failedArticleIdentities.size ? { diagnostics: [
+      ...diagnostics,
+      ...[...failedArticleIdentities].map(sourceUrl => ({ code: 'GOG_ARTICLE_UNVERIFIED', sourceUrl })),
+    ] } : {}),
     ...currentCampaignEvidence(campaigns, knownCampaigns, explicitlyEndedSourceUids),
   } satisfies AdapterResult
 }

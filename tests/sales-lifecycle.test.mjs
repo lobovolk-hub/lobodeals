@@ -83,19 +83,21 @@ async function gog({ page = shell(), status = 200, finalUrl = gogUrl, tabs = [],
   return { result, calls }
 }
 
-test('absent same-year GOG identity plus successful US SSR soft-404 produces explicit end', async () => {
+test('absent same-year GOG identity plus US SSR soft-404 preserves uncertain lifecycle', async () => {
   const { result } = await gog()
   assert.equal(result.coverage, 'partial')
   assert.deepEqual(result.campaigns, [])
-  assert.deepEqual(result.explicitlyEndedSourceUids, [knownGog.sourceUid])
+  assert.deepEqual(result.explicitlyEndedSourceUids, [])
+  assert.equal(result.diagnostics[0].code, 'GOG_CAMPAIGN_END_UNVERIFIED')
   assert.deepEqual(reconcile({ activeCampaigns: [{ campaign_key: knownGog.campaignKey, source_uid: knownGog.sourceUid,
-    ends_at: null, ends_on: null }], explicitlyEndedSourceUids: result.explicitlyEndedSourceUids }), ['gog-action'])
+    ends_at: null, ends_on: null }], explicitlyEndedSourceUids: result.explicitlyEndedSourceUids }), [])
   assert.deepEqual(reconcile({ sourceSucceeded: false, explicitlyEndedSourceUids: result.explicitlyEndedSourceUids }), [])
 })
 
 for (const locale of ['en', 'es', 'de', 'fr', 'pl', 'ru', 'zh-hans']) {
   test(`GOG equivalent /${locale}/ redirect preserves the stable known UID`, async () => {
-    const { result } = await gog({ finalUrl: gogUrl.replace('/promo/', `/${locale}/promo/`) })
+    const { result } = await gog({ finalUrl: gogUrl.replace('/promo/', `/${locale}/promo/`),
+      page: '<h1>Action Promo</h1><p>The sale has ended.</p>' })
     assert.deepEqual(result.explicitlyEndedSourceUids, [knownGog.sourceUid])
   })
 }

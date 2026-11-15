@@ -5923,7 +5923,7 @@ test('Nintendo News preserves an announced date-only eShop campaign as upcoming 
   )
 })
 
-test('GOG rejects and retires compact-date and standalone-year historical promo identities', async () => {
+test('GOG rejects old discovery without retiring known campaigns from slug years', async () => {
   const homeUrl =
     'https://www.gog.com/en/'
 
@@ -6040,10 +6040,7 @@ test('GOG rejects and retires compact-date and standalone-year historical promo 
 
   assert.deepEqual(
     result.explicitlyEndedSourceUids,
-    [
-      compactDateUrl,
-      standaloneYearUrl,
-    ]
+    []
   )
 })
 

@@ -57,6 +57,7 @@ type StoreOutcome = Readonly<{
   sourceUrls?: readonly string[]
   diagnostics?: readonly AdapterDiagnostic[]
   absenceChecks?: AdapterResult['absenceChecks']
+  gogPublication?: AdapterResult['gogPublication']
   campaigns: readonly Readonly<{
     sourceUid: string
     name: string
@@ -479,7 +480,7 @@ export async function runStore(
           method: 'POST', body: '{}',
         })).json())
       : null
-    const visibilityReservation = ABSENCE_CONTRACTS[storeSlug].length > 0 && mode === 'persist'
+    const visibilityReservation = (storeSlug === 'gog' || ABSENCE_CONTRACTS[storeSlug].length > 0) && mode === 'persist'
       ? parseEpicReservation(await (await restRequest('rpc/reserve_sales_visibility_scan', {
           method: 'POST', body: JSON.stringify({ p_store_slug: storeSlug }),
         })).json())
@@ -586,10 +587,11 @@ export async function runStore(
           return { ...campaignBaseRow(entry, key, finishedAt, activeBeforeRun.find(c => c.campaignKey === key)),
             ...(entry.artworkUrl ? { artwork_url: entry.artworkUrl } : {}) }
         }))
-        visibilityPublication = parseVisibilityPublication(await (await restRequest('rpc/finalize_sales_visibility_scan', {
+        visibilityPublication = parseVisibilityPublication(await (await restRequest(storeSlug === 'gog' ? 'rpc/finalize_gog_publication_scan' : 'rpc/finalize_sales_visibility_scan', {
           method: 'POST', body: JSON.stringify({ p_store_slug: storeSlug,
             p_generation: visibilityReservation.generation, p_base_pointer: visibilityReservation.basePointer,
-            p_campaigns: prepared, p_end_keys: endKeys, p_absent_source_uids: absentSourceUids,
+            p_campaigns: prepared, p_end_keys: endKeys,
+            ...(storeSlug === 'gog' ? { p_checks: result.gogPublication ?? [] } : { p_absent_source_uids: absentSourceUids }),
             p_confirmed_at: finishedAt,
           }),
         }, true)).json())
@@ -609,7 +611,7 @@ export async function runStore(
       const healthWrite = updateHealth({
         store_slug: storeSlug,
         source_url: result.sourceUrl,
-        adapter_version: ADAPTER_VERSION,
+        adapter_version: storeSlug === 'gog' ? '20' : ADAPTER_VERSION,
         status: 'healthy',
         last_started_at: startedAt,
         last_finished_at: finishedAt,
@@ -649,6 +651,7 @@ export async function runStore(
       sourceUrls: result.sourceUrls,
       ...(result.diagnostics?.length ? { diagnostics: result.diagnostics } : {}),
       ...(result.absenceChecks ? { absenceChecks: result.absenceChecks } : {}),
+      ...(storeSlug === 'gog' ? { gogPublication: result.gogPublication } : {}),
       campaigns: result.campaigns.map((entry) => ({
         sourceUid: entry.sourceUid,
         name: entry.name,
@@ -669,7 +672,7 @@ export async function runStore(
         await updateHealth({
           store_slug: storeSlug,
           source_url: SOURCE_URLS[storeSlug],
-          adapter_version: ADAPTER_VERSION,
+          adapter_version: storeSlug === 'gog' ? '20' : ADAPTER_VERSION,
           status: failure.blocked ? 'blocked' : 'error',
           last_started_at: startedAt,
           last_finished_at: finishedAt,

@@ -25,7 +25,7 @@ async function fixture({ tabs = [good, bad], pages = {}, known = [], homeLinks =
     if (href === feed) return new Response(`<rss><channel><title>GOG.com News</title>${news}</channel></rss>`)
     if (href === article) return new Response(articleHtml)
     assert.ok(!href.includes('/game/'), 'No catalog traversal')
-    const page = pages[href] ?? { html: '<h1>Campaign Promo</h1>' }
+    const page = pages[href] ?? { html: '<h1>Campaign Promo</h1><hero></hero><script id="gogcom-store-state">{}</script>' }
     if (page.error) throw page.error
     const response = new Response(page.html ?? '', { status: page.status ?? 200 })
     Object.defineProperty(response, 'url', { value: page.final ?? href })
@@ -83,7 +83,7 @@ test('GOG approved locale canonicalization retains known UID and dates during a 
     name: 'Fallout Day 2026 Up to -75% %hours%h %minutes%m %seconds%s left Browse Deals',
     startsOn: '2026-10-13', endsOn: '2026-10-30' }
   const { result } = await fixture({ tabs: [fallout], known: [known], pages: {
-    [fallout.bigThingy.url]: { final: fallout.bigThingy.url.replace('/promo/', '/es/promo/'), html: '<h1>Featured</h1>' },
+    [fallout.bigThingy.url]: { final: fallout.bigThingy.url.replace('/promo/', '/es/promo/'), html: '<h1>Featured</h1><hero></hero><script id="gogcom-store-state">{}</script>' },
   } })
   const entry = result.campaigns[0]
   assert.equal(entry.name, 'Fallout Day 2026')
@@ -126,7 +126,7 @@ test('GOG single-campaign official article supplies a reliable alternate name wi
   const { result } = await fixture({ tabs: [],
     news: `<item><title>Example Publisher Sale</title><link>${article}</link><description></description></item>`,
     articleHtml: `<meta property="og:title" content="Example Publisher Sale"><a href="${target}">Browse Deals</a>`,
-    pages: { [target]: { html: '<h1>Featured</h1>' } },
+    pages: { [target]: { html: '<h1>Featured</h1><hero></hero><script id="gogcom-store-state">{}</script>' } },
   })
   assert.equal(result.campaigns[0].name, 'Example Publisher Sale')
   assert.equal(result.campaigns[0].sourceUrl, article)
@@ -154,7 +154,8 @@ test('GOG historical enrichment cannot readmit a descriptive name', async () => 
   assert.deepEqual(result.campaigns.map(c => c.name), [good.title])
 })
 
-test('GOG twelve verified peers and two rejected identities survive the monitor persistence boundary', async () => {
+test('GOG twelve verified peers and two rejected identities survive the monitor persistence boundary', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now })
   const names = ['Fallout Day 2026', 'Indie Promo', 'Sci-Fi Promo', 'Mix Promo', 'Open World Promo',
     'Simulation Promo', 'Weekly Deals', 'Treasure Chest Promo', 'Mystery & Romance Promo',
     'Git Gud Promo', 'Dark Settings Promo', 'Metro Sale']
@@ -181,15 +182,18 @@ test('GOG twelve verified peers and two rejected identities survive the monitor 
     globalThis.fetch = async (input, init) => {
       const request = new URL(input)
       assert.equal(request.origin, 'https://monitor.invalid')
-      assert.ok(['/rest/v1/sales_campaigns', '/rest/v1/sales_source_health'].includes(request.pathname))
-      if (init.method === 'GET') return Response.json([
+      assert.ok(['/rest/v1/sales_campaigns', '/rest/v1/sales_source_health', '/rest/v1/rpc/reserve_sales_visibility_scan', '/rest/v1/rpc/finalize_gog_publication_scan'].includes(request.pathname))
+      const baseline = [
         { campaign_key: key, source_uid: uid, official_url: known.officialUrl, source_url: home,
-          name: known.name, state: 'live', starts_on: known.startsOn, ends_on: known.endsOn },
+          name: known.name, state: 'live', starts_on: known.startsOn, ends_on: known.endsOn, starts_at: null, ends_at: null },
         ...rejected.map((t, i) => ({ campaign_key: `rejected-${i}`, source_uid: t.bigThingy.url,
-          official_url: t.bigThingy.url, source_url: tabsUrl, name: t.title, state: 'live' })),
-      ])
+          official_url: t.bigThingy.url, source_url: tabsUrl, name: t.title, state: 'live', starts_on: null, ends_on: null, starts_at: null, ends_at: null })),
+      ]
+      if (init.method === 'GET') return Response.json(baseline)
+      if (request.pathname.endsWith('/reserve_sales_visibility_scan')) return Response.json({ generation: '1', base_pointer: null, campaigns: baseline })
       assert.equal(init.method, 'POST', 'No end PATCH for absent unverified campaigns')
       writes.push({ path: request.pathname, body: JSON.parse(init.body) })
+      if (request.pathname.endsWith('/finalize_gog_publication_scan')) return Response.json({ status: 'published', upserted: 12, ended: 0, hidden: 0, operationallyClosed: 0 })
       return Response.json(null)
     }
     for (const mode of ['probe', 'persist']) {
@@ -200,7 +204,7 @@ test('GOG twelve verified peers and two rejected identities survive the monitor 
       assert.equal(outcome.campaignsEnded, 0)
       if (mode === 'probe') assert.equal(writes.length, 0)
     }
-    const rows = writes.filter(w => w.path.endsWith('/sales_campaigns')).flatMap(w => w.body)
+    const rows = writes.filter(w => w.path.endsWith('/finalize_gog_publication_scan')).flatMap(w => w.body.p_campaigns)
     assert.equal(rows.length, 12)
     const fallout = rows.find(r => r.source_uid === uid)
     assert.equal(fallout.campaign_key, key)

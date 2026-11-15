@@ -139,9 +139,9 @@ test('scheduled duplicates after completion do not extract again; manual overlap
   }, { beforeAdapter: async () => { started(); await waiting } })
 })
 
-for (const writeFailure of ['before', 'after']) test(`failure ${writeFailure} persistence is explicit, never replayed automatically`, async () => {
+for (const writeFailure of ['before', 'after']) test(`direct-write failure ${writeFailure} persistence is explicit, never replayed automatically`, async () => {
   await fixture(async ({ calls, rows, logs, leases }) => {
-    const body = { mode: 'persist', stores: ['gog'], cycleId }
+    const body = { mode: 'persist', stores: ['steam'], cycleId }
     const first = await (await handleMonitorRequest(request(body))).json()
     assert.equal(first.failed, 1)
     assert.equal(first.outcomes[0].persistenceStatus, 'incomplete-or-unknown')
@@ -163,11 +163,20 @@ test('sequential manual runs upsert the same identity without duplicate campaign
   })
 })
 
-test('health failure after commit retains explicit completed persistence in terminal logs', async () => {
+test('direct-write health failure after commit retains explicit completed persistence in terminal logs', async () => {
   await fixture(async ({ rows, logs }) => {
-    const body = await (await handleMonitorRequest(request({ mode: 'persist', stores: ['gog'], cycleId }))).json()
+    const body = await (await handleMonitorRequest(request({ mode: 'persist', stores: ['steam'], cycleId }))).json()
     assert.equal(body.failed, 1); assert.equal(rows.size, 1)
     assert.equal(logs.find(l => l.event === 'campaign-monitoring.store-complete').persistenceStatus, 'completed')
+  }, { healthFailure: true })
+})
+
+test('GOG atomic commit stays completed when the later health write fails', async () => {
+  await fixture(async ({ rows, logs }) => {
+    const body = await (await handleMonitorRequest(request({ mode: 'persist', stores: ['gog'], cycleId }))).json()
+    assert.equal(body.succeeded, 1); assert.equal(rows.size, 1)
+    assert.equal(logs.find(l => l.event === 'campaign-monitoring.store-complete').persistenceStatus, 'completed')
+    assert.ok(logs.some(l => l.event === 'campaign-monitoring.health-write-failed'))
   }, { healthFailure: true })
 })
 

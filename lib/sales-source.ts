@@ -37,6 +37,7 @@ type SalesCampaignRow = Readonly<{
   ends_at: string | null
   official_url: string
   artwork_url: string | null
+  gog_publication_eligible?: boolean | null
 }>
 
 type SalesAvailabilityRow = Readonly<{
@@ -115,6 +116,13 @@ async function loadCampaigns(): Promise<Readonly<{
       if (!row || ['store_slug', 'source_uid', 'source_url', 'official_url', 'market']
         .some((field) => typeof row[field as keyof SalesCampaignRow] !== 'string')) {
         throw new TypeError('Invalid Sales snapshot identity')
+      }
+      if (row.store_slug === 'gog') {
+        const eligible = row.gog_publication_eligible
+        if (eligible !== undefined && eligible !== null && typeof eligible !== 'boolean') {
+          throw new TypeError('Invalid GOG publication eligibility')
+        }
+        if (eligible === false) return false
       }
       return isEpicSnapshotMember(row, pointer)
     })

@@ -1,3 +1,6 @@
+import { normalizedGogUrl, campaignIdentityUrl, gogCampaignExplicitlyEnded, gogPromoPageEvidence } from '../_shared/gog-page.ts'
+import { assessGogPublication, type GogDiscovery } from '../_shared/gog-publication.ts'
+export { campaignIdentityUrl, gogCampaignExplicitlyEnded, gogPromoPageEvidence } from '../_shared/gog-page.ts'
 import {
   campaign,
   expireAtExactEnd,
@@ -18,7 +21,7 @@ import {
 import { fetchOfficialPage, fetchOfficialText, type OfficialPage } from '../_shared/http.ts'
 import { extractExactEnglishDateTimes } from '../_shared/time.ts'
 import { campaignTimingPhrases } from '../_shared/timing-phrases.ts'
-import { currentCampaignEvidence, sourceExplicitlyEndsCampaign } from '../_shared/verification.ts'
+import { currentCampaignEvidence } from '../_shared/verification.ts'
 import {
   AdapterError,
   type AdapterResult,
@@ -100,42 +103,6 @@ type PublicationDate = Readonly<{
   month: number
   day: number
 }>
-
-function normalizedGogUrl(value: string): string | null {
-  try {
-    const url = new URL(value)
-    if (
-      (url.protocol !== 'https:' && url.protocol !== 'http:') ||
-      url.username ||
-      url.password ||
-      (url.hostname !== 'www.gog.com' && url.hostname !== 'gog.com')
-    ) {
-      return null
-    }
-    url.protocol = 'https:'
-    url.hostname = 'www.gog.com'
-    url.port = ''
-    url.search = ''
-    url.hash = ''
-    url.pathname = url.pathname.replace(/\/+$/, '') || '/'
-    return url.toString()
-  } catch {
-    return null
-  }
-}
-
-function campaignIdentityUrl(value: string): string | null {
-  const normalized = normalizedGogUrl(value)
-  if (!normalized) return null
-
-  const url = new URL(normalized)
-  url.pathname = url.pathname.replace(
-    /^\/(?:en|de|es|fr|pl|ru|zh-hans)(?=\/)/i,
-    ''
-  )
-  url.pathname = url.pathname.replace(/\/+$/, '') || '/'
-  return url.toString()
-}
 
 function knownSourceUidsByIdentity(
   knownCampaigns: readonly KnownCampaign[]
@@ -249,9 +216,18 @@ function feedItems(
   return parsedItems
 }
 
+type GogPages = Map<string, Promise<OfficialPage | null>>
+
+function fetchCandidatePage(fetcher: typeof fetch, url: string, pages: GogPages): Promise<OfficialPage | null> {
+  const key = campaignIdentityUrl(url) ?? url
+  let page = pages.get(key)
+  if (!page) { page = fetchCandidatePageUncached(fetcher, url); pages.set(key, page) }
+  return page
+}
+
 // Use only at individual article/landing boundaries, never required roots.
 // Parsing and identity validation remain outside this transport-only catch.
-async function fetchCandidatePage(
+async function fetchCandidatePageUncached(
   fetcher: typeof fetch,
   url: string
 ): Promise<OfficialPage | null> {
@@ -275,7 +251,8 @@ async function fetchCandidatePage(
 
 async function discoverNewsCandidates(
   fetcher: typeof fetch,
-  feedXml: string
+  feedXml: string,
+  pages: GogPages
 ): Promise<Readonly<{
   candidates: readonly CampaignCandidate[]
   failedArticleIdentities: ReadonlySet<string>
@@ -295,7 +272,7 @@ async function discoverNewsCandidates(
 
   const settled = await Promise.allSettled(
     candidates.map(async (item): Promise<readonly CampaignCandidate[]> => {
-      const article = await fetchCandidatePage(fetcher, item.link)
+      const article = await fetchCandidatePage(fetcher, item.link, pages)
       if (!article) {
         failedArticleIdentities.add(campaignIdentityUrl(item.link)!.toLowerCase())
         return []
@@ -484,58 +461,6 @@ function embeddedGogCampaignYear(
     : undefined
 }
 
-function gogCampaignExplicitlyEnded(
-  html: string
-): boolean {
-  const text = textFromHtml(html)
-
-  return (
-    sourceExplicitlyEndsCampaign(html) ||
-    /\bit(?:['\u2019])s\s+(?:now\s+)?over\b/i.test(text)
-  )
-}
-
-// A generic title alone is also used by active promos. Require the observed
-// SSR soft-404 contract and no campaign content, not merely missing headings.
-export function gogPromoPageEvidence(
-  page: OfficialPage,
-  officialUrl: string,
-  name: string
-): Readonly<{ kind: 'present' | 'generic' | 'unknown'; country?: string }> {
-  const identity = campaignIdentityUrl(officialUrl)
-  if (!identity || !/^\/promo\/[^/]+$/i.test(new URL(identity).pathname) ||
-      campaignIdentityUrl(page.url) !== identity) return { kind: 'unknown' }
-
-  const normalize = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
-  const normalizedName = normalize(name)
-  const identityText = `${textFromHtml(page.text)} ${extractMeta(page.text, 'og:title') ?? ''}`
-  if (normalizedName && normalize(identityText).includes(normalizedName)) {
-    return { kind: 'present' }
-  }
-  const raw = /<script\b[^>]*id=["']gogcom-store-state["'][^>]*>([\s\S]*?)<\/script>/i.exec(page.text)?.[1]
-  if (!raw) return { kind: 'unknown' }
-  let state: Record<string, unknown>
-  try { state = JSON.parse(raw) } catch { return { kind: 'unknown' } }
-  if (!state || typeof state !== 'object' || Array.isArray(state)) return { kind: 'unknown' }
-  // Any retained page/section state is reason to preserve. Do not inspect or
-  // traverse the embedded catalog, products, prices, or individual offers.
-  if (Object.keys(state).some(key => key.startsWith('sections.gog/v1/pages/')) ||
-      /<app-page\b|<hero\b/i.test(page.text)) return { kind: 'present' }
-
-  const metadata = state.pageMetadata as Record<string, unknown> | undefined
-  const config = state.consulConfig
-  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata) ||
-      typeof metadata.country !== 'string' || typeof metadata.locale !== 'string' ||
-      typeof metadata.currency !== 'string' || !config || typeof config !== 'object' ||
-      Array.isArray(config) || Object.keys(state).some(key => !['consulConfig', 'pageMetadata'].includes(key))) {
-    return { kind: 'unknown' }
-  }
-  const root = /<app-root\b[^>]*ng-server-context=["']ssr["'][^>]*>([\s\S]*?)<\/app-root>/i.exec(page.text)?.[1]
-  if (!root || !/<page-not-found\b[^>]*>\s*<\/page-not-found>/i.test(root) ||
-      !/<title>\s*GOG\.COM\s*<\/title>/i.test(page.text)) return { kind: 'unknown' }
-  return { kind: 'generic', country: metadata.country }
-}
-
 function campaignName(
   pageHtml: string,
   label: string,
@@ -564,7 +489,8 @@ async function verifyCandidates(
   fetcher: typeof fetch,
   candidates: readonly CampaignCandidate[],
   knownCampaigns: readonly KnownCampaign[],
-  hasUnresolvedArticles: boolean
+  hasUnresolvedArticles: boolean,
+  pages: GogPages
 ): Promise<Readonly<{
   campaigns: readonly DetectedCampaign[]
   rejectedIdentities: ReadonlySet<string>
@@ -583,7 +509,7 @@ async function verifyCandidates(
         rejectedIdentities.add(campaignIdentityUrl(candidate.officialUrl)!.toLowerCase())
         return null
       }
-      const page = await fetchCandidatePage(fetcher, candidate.officialUrl)
+      const page = await fetchCandidatePage(fetcher, candidate.officialUrl, pages)
       if (!page) {
         // Even a structured tab still needs its own successful landing under
         // the current contract. Omit it, never fabricate it from the tab alone.
@@ -703,8 +629,8 @@ async function verifyCandidates(
 async function verifyKnownGogCampaigns(
   fetcher: typeof fetch,
   knownCampaigns: readonly KnownCampaign[],
-  now: Date,
-  diagnostics: AdapterDiagnostic[]
+  diagnostics: AdapterDiagnostic[],
+  pages: GogPages
 ): Promise<readonly string[]> {
   const eligible = knownCampaigns.filter((known) => {
     try {
@@ -723,30 +649,12 @@ async function verifyKnownGogCampaigns(
     }
   })
 
-  const historicalSourceUids: string[] = []
   const byUrl =
     new Map<string, KnownCampaign[]>()
 
   for (const known of eligible) {
-    const embeddedYear =
-      embeddedGogCampaignYear(
-        known.officialUrl
-      ) ??
-      embeddedGogCampaignYear(
-        known.sourceUid
-      )
-
-    if (
-      embeddedYear !== undefined &&
-      embeddedYear < now.getUTCFullYear()
-    ) {
-      historicalSourceUids.push(
-        known.sourceUid
-      )
-
-      continue
-    }
-
+    // A year in a slug is not official END evidence, including at New Year.
+    // Verify the saved identity just like a same-year campaign.
     const group =
       byUrl.get(known.officialUrl) ?? []
 
@@ -763,7 +671,8 @@ async function verifyKnownGogCampaigns(
         const page =
           await fetchCandidatePage(
             fetcher,
-            officialUrl
+            officialUrl,
+            pages
           )
         if (!page || campaignIdentityUrl(page.url) !== campaignIdentityUrl(officialUrl)) return []
         return knownAtUrl.flatMap((known) => {
@@ -784,7 +693,6 @@ async function verifyKnownGogCampaigns(
   if (rejected?.status === 'rejected') throw rejected.reason
   return uniqueBy(
     [
-      ...historicalSourceUids,
       ...settled.flatMap((result) =>
         result.status === 'fulfilled'
           ? result.value
@@ -799,7 +707,8 @@ async function enrichKnownGogCampaigns(
   fetcher: typeof fetch,
   knownCampaigns: readonly KnownCampaign[],
   detected: readonly DetectedCampaign[],
-  now: Date
+  now: Date,
+  pages: GogPages
 ): Promise<readonly DetectedCampaign[]> {
   const normalize = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
   const containsName = (text: string, name: string) =>
@@ -813,7 +722,7 @@ async function enrichKnownGogCampaigns(
     const name = current?.name ?? known.name
     // Timing evidence does not make a previously stored descriptive name official.
     if (!usefulCampaignName(name, true)) return null
-    const article = await fetchCandidatePage(fetcher, known.sourceUrl)
+    const article = await fetchCandidatePage(fetcher, known.sourceUrl, pages)
     if (!article || campaignIdentityUrl(article.url) !== campaignIdentityUrl(known.sourceUrl)) return null
     // Scope timing to the saved announcement, never page navigation or related news.
     const body = /<article\b[^>]*>([\s\S]*?)<\/article>/i.exec(article.text)?.[1]
@@ -836,7 +745,7 @@ async function enrichKnownGogCampaigns(
     const uniqueEnds = uniqueBy(boundaries, end => end.value)
     if (uniqueEnds.length !== 1) return null
     const ends = uniqueEnds[0]
-    const page = await fetchCandidatePage(fetcher, known.officialUrl)
+    const page = await fetchCandidatePage(fetcher, known.officialUrl, pages)
     if (!page || campaignIdentityUrl(page.url) !== campaignIdentityUrl(known.officialUrl) ||
         gogCampaignExplicitlyEnded(page.text)) return null
     const headings = [...page.text.matchAll(/<h[1-3]\b[^>]*>([\s\S]*?)<\/h[1-3]>/gi)]
@@ -868,6 +777,7 @@ export const runGogAdapter: StoreAdapter = async ({
   fetch,
   knownCampaigns = [],
 }) => {
+  const pages: GogPages = new Map()
   const [homeHtml, feedXml, currentJson] = await Promise.all([
     fetchOfficialText(fetch, HOME_URL),
     fetchOfficialText(fetch, NEWS_FEED_URL),
@@ -883,13 +793,14 @@ export const runGogAdapter: StoreAdapter = async ({
       sourceUrl: HOME_URL,
     })
   )
-  const { candidates: newsCandidates, failedArticleIdentities } = await discoverNewsCandidates(fetch, feedXml)
+  const { candidates: newsCandidates, failedArticleIdentities } = await discoverNewsCandidates(fetch, feedXml, pages)
   const { campaigns: detected, rejectedIdentities, diagnostics: candidateDiagnostics } = await verifyCandidates(
     now,
     fetch,
     [...currentCandidates, ...homeCandidates, ...newsCandidates],
     knownCampaigns,
-    failedArticleIdentities.size > 0
+    failedArticleIdentities.size > 0,
+    pages
   )
   const diagnostics = [...candidateDiagnostics]
   // Rejection is not END evidence. Do not reinterpret the same unresolved
@@ -901,7 +812,7 @@ export const runGogAdapter: StoreAdapter = async ({
       return identity !== null && rejectedIdentities.has(identity.toLowerCase())
     })
   )
-  const campaigns = await enrichKnownGogCampaigns(fetch, verifiableKnown, detected, now)
+  const campaigns = await enrichKnownGogCampaigns(fetch, verifiableKnown, detected, now, pages)
   const currentSourceUids =
     new Set(
       campaigns.map(
@@ -919,13 +830,40 @@ export const runGogAdapter: StoreAdapter = async ({
             campaignIdentityUrl(candidate.officialUrl) === campaignIdentityUrl(known.officialUrl)
           )
         ),
-        now,
-        diagnostics
+        diagnostics,
+        pages
       )
     ).filter(
       (sourceUid) =>
         !currentSourceUids.has(sourceUid)
     )
+
+  const currentEvidence = currentCampaignEvidence(campaigns, knownCampaigns, explicitlyEndedSourceUids)
+  const identities = new Map(knownCampaigns.map(known => [known.sourceUid, known]))
+  for (const entry of currentEvidence.campaigns) {
+    identities.set(entry.sourceUid, { ...entry, state: entry.state as 'live' | 'upcoming', campaignKey: identities.get(entry.sourceUid)?.campaignKey ?? '' })
+  }
+  const gogPublication = await Promise.all([...identities.values()].map(async known => {
+    const identity = campaignIdentityUrl(known.officialUrl)
+    const matches = (candidate: CampaignCandidate) => campaignIdentityUrl(candidate.officialUrl) === identity
+    const discovery: GogDiscovery = currentCandidates.some(matches) ? 'tab' : homeCandidates.some(matches) ? 'home' :
+      newsCandidates.some(matches) || (currentEvidence.campaigns.some(entry => entry.sourceUid === known.sourceUid) &&
+        isNewsArticleUrl(known.sourceUrl)) ? 'news' : 'not-observed'
+    const failedArticle = failedArticleIdentities.has(campaignIdentityUrl(known.sourceUrl)?.toLowerCase() ?? '')
+    const page = failedArticle && discovery === 'not-observed' ? null : await fetchCandidatePage(fetch, known.officialUrl, pages)
+    const check = assessGogPublication({ known, discovery, page })
+    // Eligibility cannot bypass commercial admission or resurrect rejected names.
+    return check.action === 'publish' && !currentEvidence.campaigns.some(entry => entry.sourceUid === known.sourceUid)
+      ? { ...check, action: 'preserve' as const, reason: 'destination-unverified' as const } : check
+  }))
+  const publishable = new Set(gogPublication.filter(check => check.action === 'publish').map(check => check.sourceUid))
+  const admitted = currentEvidence.campaigns.filter(entry => publishable.has(entry.sourceUid))
+  for (const entry of currentEvidence.campaigns.filter(entry => !publishable.has(entry.sourceUid))) {
+    diagnostics.push({ code: 'GOG_CAMPAIGN_UNVERIFIED', sourceUrl: entry.officialUrl, reason: 'DESTINATION_NOT_POSITIVELY_VERIFIED' })
+  }
+  if (currentEvidence.campaigns.length > 0 && admitted.length === 0) {
+    throw new AdapterError('OFFICIAL_CAMPAIGN_DISCOVERY_UNAVAILABLE', 'No discovered GOG campaign has a positively verified destination')
+  }
 
   return {
     storeSlug: 'gog',
@@ -936,6 +874,8 @@ export const runGogAdapter: StoreAdapter = async ({
       ...diagnostics,
       ...[...failedArticleIdentities].map(sourceUrl => ({ code: 'GOG_ARTICLE_UNVERIFIED', sourceUrl })),
     ] } : {}),
-    ...currentCampaignEvidence(campaigns, knownCampaigns, explicitlyEndedSourceUids),
+    ...currentEvidence,
+    campaigns: admitted,
+    gogPublication: gogPublication.filter(check => knownCampaigns.some(known => known.sourceUid === check.sourceUid) || publishable.has(check.sourceUid)),
   } satisfies AdapterResult
 }

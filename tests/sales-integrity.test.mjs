@@ -116,7 +116,7 @@ async function gogIsolation(options = {}) {
       `<a href="${options.auxiliaryUrl ?? auxiliaryUrl}">Discover these adventures</a>`)
     if (url.endsWith('/frontpage/rss')) return options.feed ?? new Response(gogFeed)
     if (url === isolationUrl) return new Response(options.validPage ?? '<h1>Independent Sale</h1><p>The sale ends September 20, 2026 at 10:00 UTC.</p>', { status: options.validStatus ?? 200 })
-    if (options.tabs?.some(tab => tab.bigThingy.url === url)) return new Response('<title>GOG.COM</title><h1>Campaign selection</h1>')
+    if (options.tabs?.some(tab => tab.bigThingy.url === url)) return new Response('<title>GOG.COM</title><h1>Campaign selection</h1><hero></hero><script id="gogcom-store-state">{}</script>')
     assert.equal(url, options.auxiliaryUrl ?? auxiliaryUrl)
     if (options.auxError) throw options.auxError
     const response = new Response(options.page ?? '<title>GOG.COM</title><meta property="og:title" content="GOG.COM"><h1>New adventures have arrived</h1><p>Special launch discounts on individual games.</p>', { status: options.status ?? 200 })
@@ -480,7 +480,7 @@ test('GOG candidate isolation preserves saved calendar timing through persistenc
 })
 const promo = (title, slug) => ({ title, bigThingy: { text: title,
   url: `https://www.gog.com/promo/${slug}`, background: '//images-1.gog-statics.com/campaign.jpg', countdownDate: 1 } })
-async function gog(tabs, { page = '<h1>42 games</h1><h2>games on sale</h2>', current, knownCampaigns = [] } = {}) {
+async function gog(tabs, { page = '<h1>42 games</h1><h2>games on sale</h2><hero></hero><script id="gogcom-store-state">{}</script>', current, knownCampaigns = [] } = {}) {
   const calls = []
   const result = await runGogAdapter({ now, knownCampaigns, fetch: async (input) => {
     const url = input.toString(); calls.push(url)
@@ -592,7 +592,7 @@ test('GOG malformed optional desktop markup falls back without extra enrichment 
 test('GOG seven-campaign discovery is identical apart from artwork, without product traversal', async () => {
   const tabs = Array.from({ length: 7 }, (_, i) => promo(`Publisher ${i} Promo`, `publisher_${i}_promo`))
   const before = await gog(tabs)
-  const after = await gog(tabs, { page: `<h1>Publisher Promo</h1>${gogHero(heroPicture(gogDesktopArt))}` })
+  const after = await gog(tabs, { page: `<h1>Publisher Promo</h1>${gogHero(heroPicture(gogDesktopArt))}<script id="gogcom-store-state">{}</script>` })
   const withoutArtwork = campaigns => campaigns.map(entry => ({ ...entry, artworkUrl: undefined }))
   assert.deepEqual(withoutArtwork(after.result.campaigns), withoutArtwork(before.result.campaigns))
   assert.equal(after.result.campaigns.length, 7)

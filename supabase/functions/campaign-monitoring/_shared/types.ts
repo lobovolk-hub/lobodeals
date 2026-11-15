@@ -86,6 +86,7 @@ export type AdapterDiagnostic = Readonly<{
 }>
 
 export type AdapterResult = Readonly<{
+  gogPublication?: readonly import('./gog-publication.ts').GogPublicationDecision[]
   storeSlug: StoreSlug
   sourceUrl: string
   sourceUrls: readonly string[]

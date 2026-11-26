@@ -660,6 +660,157 @@ test('Xbox requires module, identity, heading, games semantics and official CTA 
   }
 })
 
+// Reduced to the published module fields observed on Xbox Sales & Specials
+// on 2026-11-26. Product data and unrelated markup are intentionally omitted.
+const blackFridayBanner = {
+  campsiteType: 'HtmlContentBlock',
+  description: '<h2>XBOX Black Friday Sale</h2><p>Sale ends in</p>',
+}
+const blackFridayGames = {
+  campsiteType: 'ChannelProductPlacement',
+  collectionDataSource: { collectionId: 'DynamicChannel.blackfriday' },
+  heading: 'Save up to 80% on select XBOX games',
+  headingCTA: { label: 'SHOP MORE', url: 'https://www.xbox.com/games/browse/black-friday' },
+  showPlatforms: 'true',
+}
+
+// Synthetic contract fixtures. These do not represent Xbox announcements.
+const xboxContractModule = (channel, heading) => ({
+  campsiteType: 'ChannelProductPlacement',
+  collectionDataSource: { collectionId: 'DynamicChannel.' + channel.replace(/-/g, '') },
+  heading,
+  headingCTA: { label: 'Shop more', url: '/en-US/games/browse/' + channel },
+  showPlatforms: 'true',
+})
+const xboxContractBanner = description => ({ campsiteType: 'HtmlContentBlock', description })
+const xboxDiagnosticCounts = result =>
+  Object.fromEntries(result.diagnostics.map(({ code, inspected }) => [code, inspected ?? true]))
+
+test('Xbox discovers the published Black Friday game placement and keeps the official campaign name', async () => {
+  const result = await xbox(xboxHtml([blackFridayBanner, blackFridayGames]))
+  assert.deepEqual(result.campaigns, [{
+    sourceUid: 'dynamicchannel.blackfriday',
+    name: 'XBOX Black Friday Sale',
+    storeSlug: 'microsoft-store',
+    state: 'live',
+    lifecycleBasis: 'official-source',
+    officialUrl: 'https://www.xbox.com/en-US/games/browse/black-friday',
+    sourceUrl: xboxUrl,
+  }])
+  assert.deepEqual(xboxDiagnosticCounts(result), {
+    XBOX_SALES_HUB_FETCHED: true,
+    XBOX_COMMERCIAL_MODULES_RECOGNIZED: 1,
+  })
+  assert.equal(result.coverage, 'partial')
+})
+
+test('Xbox synthetic contract: publisher, theme and franchise placements use the same generic rule', async () => {
+  const modules = [
+    xboxContractModule('sample-publisher', 'Sample Publisher Sale'),
+    xboxContractModule('space-tactics', 'Space Tactics Games Sale'),
+    xboxContractModule('example-saga', 'Example Saga Franchise Deals'),
+  ]
+  const result = await xbox(xboxHtml(modules))
+  assert.deepEqual(result.campaigns.map(({ name }) => name), modules.map(({ heading }) => heading))
+  assert.deepEqual(result.campaigns.map(({ sourceUid }) => sourceUid), [
+    'dynamicchannel.samplepublisher', 'dynamicchannel.spacetactics', 'dynamicchannel.examplesaga',
+  ])
+})
+
+test('Xbox synthetic contract: a mixed promotion needs a matching banner and a separate digital placement', async () => {
+  const games = xboxContractModule('winter-event', 'Save up to 50% on select console games')
+  const accessories = xboxContractModule('winter-accessories', 'Winter Event Accessories Sale')
+  const mixed = xboxContractBanner('<h2>Winter Event Sale on Games and Hardware</h2>')
+  const unrelated = xboxContractBanner('<h2>Summer Event Sale</h2>')
+  const result = await xbox(xboxHtml([unrelated, games, mixed, games, accessories]))
+  assert.deepEqual(result.campaigns.map(({ name }) => name), ['Winter Event Sale on Games and Hardware'])
+  assert.equal(xboxDiagnosticCounts(result).XBOX_COMMERCIAL_MODULES_UNRECOGNIZED, 1)
+})
+
+test('Xbox synthetic contract: excludes hardware, subscriptions, giveaways and individual product destinations', async () => {
+  const individual = xboxContractModule('one-product', 'Sample Digital Game Sale')
+  const result = await xbox(xboxHtml([
+    xboxContractModule('hardware', 'Sample Console Hardware Sale'),
+    xboxContractModule('subscription', 'Sample Game Pass Subscription Deals'),
+    xboxContractModule('giveaway', 'Sample Games Giveaway'),
+    { ...individual, headingCTA: { label: 'Shop', url: '/en-US/games/store/example/product-id' } },
+  ]))
+  assert.deepEqual(result.campaigns, [])
+  assert.equal(xboxDiagnosticCounts(result).XBOX_COMMERCIAL_MODULES_UNRECOGNIZED, 1)
+})
+
+test('Xbox synthetic contract: malformed modules and unsafe CTAs cannot suppress valid siblings', async () => {
+  const sale = xboxContractModule('publisher-sale', 'Example Publisher Games Sale')
+  const invalidDestinations = ['https://[', 'https://example.invalid/games/browse/publisher-sale',
+    '/es-MX/games/browse/publisher-sale', '/en-US/games/browse/unrelated-sale']
+  const invalid = invalidDestinations.map(url => ({ ...sale, headingCTA: { label: 'Shop', url } }))
+  const duplicate = { ...sale, collectionDataSource: { collectionId: 'DYNAMICCHANNEL.PUBLISHERSALE' } }
+  const badBanner = xboxContractBanner('<h2>&#9999999; Publisher Sale</h2>')
+  const missingHeading = { ...sale, heading: null }
+  const result = await xbox(xboxHtml([null, ...invalid, { ...sale, collectionDataSource: {} },
+    badBanner, { ...sale, heading: 'Save up to 50% on select games' },
+    xboxContractBanner('<h2>Publisher Sale</h2>'), missingHeading, sale, duplicate, weekly]))
+  assert.deepEqual(result.campaigns.map(({ sourceUid }) => sourceUid), [
+    'dynamicchannel.publishersale', 'dynamicchannel.gamedeals',
+  ])
+  assert.deepEqual(xboxDiagnosticCounts(result), {
+    XBOX_SALES_HUB_FETCHED: true,
+    XBOX_COMMERCIAL_MODULES_RECOGNIZED: 3,
+    XBOX_COMMERCIAL_MODULES_UNRECOGNIZED: 7,
+  })
+})
+
+test('Xbox synthetic contract: dynamic placements preserve source end precision', async () => {
+  const placement = xboxContractModule('test-event', 'Save up to 30% on digital games')
+  for (const [end, expected] of [
+    ['September 30, 2026', date('2026-09-30')],
+    ['September 30, 2026 at 11:59 PM PDT', exact('2026-09-30T23:59:00-07:00')],
+  ]) {
+    const result = await xbox(xboxHtml([
+      xboxContractBanner('<h2>Test Event Sale</h2><p>Sale ends ' + end + '.</p>'),
+      placement,
+    ]))
+    assert.deepEqual(result.campaigns[0].ends, expected)
+    assert.equal(result.campaigns[0].starts, undefined)
+    assert.equal(result.campaigns[0].lifecycleBasis, 'official-source')
+  }
+})
+
+test('Xbox synthetic contract: an exact start is never reused as the end of a date-only range', async () => {
+  const result = await xbox(xboxHtml([
+    xboxContractBanner('<h2>Test Event Sale</h2><p>Sale starts September 12, 2026 at 9 AM PDT and runs through September 30, 2026.</p>'),
+    xboxContractModule('test-event', 'Save up to 30% on digital games'),
+  ]))
+  assert.deepEqual(result.campaigns[0].ends, date('2026-09-30'))
+})
+
+test('Xbox synthetic contract: partial HTTP success keeps known campaigns and reports fetch separately', async () => {
+  const known = { campaignKey: 'known', sourceUid: 'dynamicchannel.gamedeals', name: weekly.heading,
+    state: 'live', sourceUrl: xboxUrl, officialUrl: weekly.headingCTA.url }
+  const result = await runMicrosoftStoreAdapter({
+    now, knownCampaigns: [known],
+    fetch: async input => input.toString() === xboxUrl ? new Response(xboxHtml([null])) :
+      new Response('', { status: 503 }),
+  })
+  assert.deepEqual(result.campaigns, [])
+  assert.deepEqual(result.explicitlyEndedSourceUids, [])
+  assert.deepEqual(xboxDiagnosticCounts(result), { XBOX_SALES_HUB_FETCHED: true })
+  assert.deepEqual(reconcile({
+    coverage: result.coverage, detectedCampaigns: result.campaigns,
+    activeCampaigns: [{ campaign_key: known.campaignKey, source_uid: known.sourceUid, ends_on: null, ends_at: null }],
+    explicitlyEndedSourceUids: result.explicitlyEndedSourceUids,
+  }), [])
+})
+
+test('Xbox synthetic contract: a failed hub is an explicit source error', async () => {
+  for (const status of [403, 503]) {
+    await assert.rejects(runMicrosoftStoreAdapter({
+      now, fetch: async () => new Response('', { status }),
+    }), error => error instanceof AdapterError && error.code === 'HTTP_' + status &&
+      error.blocked === (status === 403))
+  }
+})
+
 const nintendoHub = 'https://www.nintendo.com/us/store/sales-and-deals/'
 const nintendoPage = `${nintendoHub}fictional-adventure/`
 const assetPath = 'ncom/en_US/merchandising/Sales and Deals/2026/Fictional Adventure/Campaign Banner'

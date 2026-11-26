@@ -345,7 +345,7 @@ failed verification supplies no new END evidence.
 | --- | --- | --- |
 | PlayStation Store | US Store Deals/Latest, official EMS GraphQL surfaces, and US PlayStation Blog | Recognized Store campaign structures are required; Blog complements campaign evidence. Source failures remain explicit. |
 | Nintendo eShop | US `nintendo.com/us/store/sales-and-deals/` plus `nintendo.com/us/whatsnew/` | Campaign tabs/pages are discovered without reading embedded product data. Promotion news is complementary. |
-| Xbox Store | US `xbox.com/en-US/promotions/sales/sales-and-specials` | Only embedded `CampsiteChannel.Games.Sale` campaign metadata is accepted. The hub is partial; product, hardware, and Game Pass sections are ignored. |
+| Xbox Store | US `xbox.com/en-US/promotions/sales/sales-and-specials` and linked Xbox campaign pages for verification | Accepts embedded `CampsiteChannel.Games.Sale.*` metadata, the published weekly `DynamicChannel.GameDeals` module, and published dynamic game placements with a campaign name, digital offer evidence and a matching US browse CTA. Coverage remains partial. |
 | Steam | Steamworks upcoming-events calendar, US `store.steampowered.com` campaign surfaces, and official Steam News for app 593110 | Steamworks provides seasonal identity and date-only Upcoming campaigns. Store sale pages or matching official News confirm Live. A validated seasonal Store landing may supply the canonical parent's CTA and artwork. Product specials are not traversed. |
 | Epic Games Store | US Sales & Specials and official Store GraphQL | Campaign-level official evidence supplies identity/presentation. Tag-only campaigns use atomic public snapshot membership, distinct from commercial END. Production snapshot membership is implemented; health is read from current diagnostics rather than assumed blocked. |
 | GOG | US `gog.com/en/now_on_sale` promotion tabs, Home, News RSS and linked official campaign pages | Structured tabs supply campaign identity; Home/News add partial discovery. The `/promo/` routing segment alone is not Sale evidence. |
@@ -353,6 +353,19 @@ failed verification supplies no new END evidence.
 | Ubisoft Store | US `store.ubisoft.com/us/deals` and linked campaign pages | All qualifying campaign links are evaluated; there is no item-count slice. The hub is partial. |
 | Battle.net | US Blizzard `contentItems` feed with pagination and official articles | Discovery follows up to 20 feed pages, never truncates qualifying candidates, and verifies known campaign pages separately. Only Battle.net Shop campaign articles with an official exact end instant are published from this historical feed. |
 | Rockstar Store | Newswire Sales tag 661 and official Newswire GraphQL | Recognizable Sales history and tag identity are required. Only qualifying Store campaigns are published; source-contract loss remains an explicit failure. |
+
+Xbox discovery reads published campaign module metadata. A placement can carry
+its own campaign heading, or an immediately preceding banner can identify the
+same channel as a placement with digital game offer copy. The adapter preserves
+the official campaign name. It excludes hardware-only, subscription-only and
+giveaway placements and does not enumerate collection products. Xbox Wire is
+outside automated discovery.
+
+Xbox reports `XBOX_SALES_HUB_FETCHED` on a successful hub read. Published candidate
+modules add `XBOX_COMMERCIAL_MODULES_RECOGNIZED` and/or
+`XBOX_COMMERCIAL_MODULES_UNRECOGNIZED` diagnostics when present. These describe
+the current run and do not certify coverage. An incomplete hub supplies no
+negative evidence for a previously confirmed campaign.
 
 No adapter uses a comparator, aggregator, price tracker, silent third party,
 product catalog crawl, or manual campaign registry. Product counts are not

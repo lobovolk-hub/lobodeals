@@ -167,7 +167,7 @@ test('approved Home, Sales, platform, and campaign contracts remain shared', asy
   const platform = await source('components/platform-page.tsx')
   const sections = await source('components/campaign-sections.tsx')
 
-  assert.match(home, /<HomeHero locale=\{locale\} \/>/)
+  assert.match(home, /<HomeIntro locale=\{locale\} \/>/)
   assert.match(home, /Explore by Platform/)
   assert.match(sales, /data-sales-store-filter/)
   assert.match(sales, /All official stores/)

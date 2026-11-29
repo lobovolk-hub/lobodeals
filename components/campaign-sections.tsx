@@ -4,12 +4,13 @@ import type { Locale } from '@/lib/locale'
 import { t } from '@/lib/i18n'
 import { localizedHref } from '@/lib/localized-routes'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { CampaignCard } from '@/components/campaign-card'
 import type { AnalyticsSurface } from '@/lib/analytics'
 import { UpcomingCampaignList } from '@/components/upcoming-campaign-list'
-import { UpcomingRail } from '@/components/upcoming-rail'
+import { selectHomeCampaigns } from '@/lib/home-campaign-selection'
+import type { HomeSalesAvailability } from '@/lib/sales-availability'
 import {
   getNextExactBoundary,
   groupPublicCampaigns,
@@ -28,6 +29,8 @@ type CampaignSectionsProps = {
   showStore?: boolean
   dataUnavailable?: boolean
   homePreview?: boolean
+  betweenSections?: ReactNode
+  homeAvailability?: HomeSalesAvailability
   emptyLiveMessage?: string
   emptyUpcomingMessage?: string
 }
@@ -35,7 +38,8 @@ type CampaignSectionsProps = {
 const MAX_TIMEOUT_DELAY = 2_147_000_000
 const BOUNDARY_SETTLE_DELAY = 50
 
-export function CampaignSections({ locale = 'en',
+export function CampaignSections({
+  locale = 'en',
   campaigns,
   stores,
   idPrefix,
@@ -43,6 +47,8 @@ export function CampaignSections({ locale = 'en',
   showStore = true,
   dataUnavailable = false,
   homePreview = false,
+  betweenSections,
+  homeAvailability = 'available',
   emptyLiveMessage = t(locale, 'No live official store campaigns are available in the current Sales feed.'),
   emptyUpcomingMessage = t(locale, 'No upcoming official store campaigns are available in the current Sales feed.'),
 }: CampaignSectionsProps) {
@@ -75,15 +81,17 @@ export function CampaignSections({ locale = 'en',
     }
   }, [campaigns])
 
-  const groups = groupPublicCampaigns(
+  const grouped = groupPublicCampaigns(
     campaigns,
     stores,
     currentTime === null ? undefined : new Date(currentTime)
   )
+  const groups = homePreview ? selectHomeCampaigns(grouped) : grouped
+  const unavailable = dataUnavailable || homeAvailability !== 'available'
 
   return (
     <>
-      {dataUnavailable ? (
+      {dataUnavailable && !homePreview ? (
         <aside
           aria-label={t(locale, "Sales data availability")}
           className="border-t border-amber-200/15 bg-amber-100/[0.035]"
@@ -96,44 +104,64 @@ export function CampaignSections({ locale = 'en',
 
       <section
         aria-labelledby={`${idPrefix}-live-heading`}
-        className={`relative overflow-hidden border-t border-white/10 ${
-          homePreview
-            ? 'bg-[radial-gradient(circle_at_10%_10%,rgba(153,3,3,0.11),transparent_34%)]'
-            : ''
-        }`}
+        className={`relative border-t border-white/10 ${homePreview ? '' : 'overflow-hidden'}`}
       >
-        <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#c84b4b]">
-            {t(locale, "Active official campaigns")}
-          </p>
-          <h2
-            id={`${idPrefix}-live-heading`}
-            className="mt-2 text-2xl font-semibold tracking-tight text-white"
-          >
-            {t(locale, "Live now")}
-          </h2>
+        <div className={`mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 ${homePreview ? 'py-3.5 sm:py-6' : 'py-8'}`}>
+          {!homePreview ? (
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#c84b4b]">
+              {t(locale, "Active official campaigns")}
+            </p>
+          ) : null}
+          <div className={homePreview ? 'flex flex-wrap items-center justify-between gap-x-3' : undefined}>
+            <h2
+              id={`${idPrefix}-live-heading`}
+              className={`text-2xl font-semibold tracking-tight text-white ${homePreview ? '' : 'mt-2'}`}
+            >
+              {t(locale, "Live now")}
+            </h2>
+            {homePreview ? (
+              <Link
+                href={localizedHref('/sales', locale)}
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#f4efeb] underline decoration-[#c84b4b] underline-offset-4 hover:text-[#ffb9b9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f87171]"
+              >
+                {t(locale, 'View all sales')} <span aria-hidden="true">→</span>
+              </Link>
+            ) : null}
+          </div>
+          {homePreview && unavailable ? (
+            <aside
+              aria-label={t(locale, 'Sales data availability')}
+              className="mt-1 rounded-md border border-amber-200/20 border-l-2 border-l-amber-500/65 bg-amber-100/[0.035] px-3 py-2 text-sm leading-snug text-[#e0d3b9]"
+            >
+              {homeAvailability === 'partial'
+                ? t(locale, 'Some current campaign availability cannot be refreshed right now. Previously confirmed campaigns remain visible.')
+                : t(locale, 'Sales data is temporarily unavailable.')}
+            </aside>
+          ) : null}
           {groups.live.length > 0 ? (
             <div
-              className={`mt-5 grid gap-4 ${
+              className={`grid ${
                 homePreview
-                  ? 'md:grid-cols-2 xl:grid-cols-3'
-                  : 'lg:grid-cols-2'
+                  ? 'mt-2 gap-2 sm:gap-3 md:grid-cols-2 lg:grid-cols-4'
+                  : 'mt-5 gap-4 lg:grid-cols-2'
               }`}
             >
               {groups.live.map(({ campaign, store }) => (
-                <CampaignCard locale={locale}
+                <CampaignCard
+                  locale={locale}
                   key={campaign.id}
                   campaign={campaign}
                   store={store}
                   state="live"
                   showStore={showStore}
                   analyticsSurface={analyticsSurface}
+                  compact={homePreview}
                 />
               ))}
             </div>
           ) : (
             <p className="mt-5 rounded-lg border border-dashed border-white/15 bg-[#171717] px-5 py-5 text-sm leading-6 text-[#9b9a98]">
-              {dataUnavailable
+              {unavailable
                 ? t(locale, "Current campaign availability cannot be confirmed right now.")
                 : emptyLiveMessage}
             </p>
@@ -141,18 +169,20 @@ export function CampaignSections({ locale = 'en',
         </div>
       </section>
 
+      {betweenSections}
+
       <section
         aria-labelledby={`${idPrefix}-upcoming-heading`}
-        className={`overflow-x-clip border-t border-white/10 ${
-          homePreview ? 'home-upcoming-section' : ''
-        }`}
+        className="overflow-x-clip border-t border-white/10"
       >
-        <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className={`mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 ${homePreview ? 'py-5 sm:py-6' : 'py-8'}`}>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#71706e]">
-                {t(locale, "Announced official campaigns")}
-              </p>
+              {!homePreview ? (
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#71706e]">
+                  {t(locale, "Announced official campaigns")}
+                </p>
+              ) : null}
               <h2
                 id={`${idPrefix}-upcoming-heading`}
                 className="mt-2 text-2xl font-semibold tracking-tight text-white"
@@ -160,9 +190,9 @@ export function CampaignSections({ locale = 'en',
                 {t(locale, "Upcoming")}
               </h2>
             </div>
-            {homePreview && groups.upcoming.length > 0 ? (
+            {homePreview ? (
               <Link
-                href={localizedHref("/sales", locale)}
+                href={`${localizedHref("/sales", locale)}#sales-upcoming-heading`}
                 className="inline-flex min-h-11 items-center text-sm font-bold text-white underline decoration-[#990303] decoration-2 underline-offset-4 transition-colors hover:text-[#ef7777]"
               >
                 {t(locale, "View all upcoming sales")} <span className="ml-2" aria-hidden="true">→</span>
@@ -170,34 +200,16 @@ export function CampaignSections({ locale = 'en',
             ) : null}
           </div>
           {groups.upcoming.length > 0 ? (
-            homePreview ? (
-              <UpcomingRail locale={locale}>
-                {groups.upcoming.map(({ campaign, store }) => (
-                  <div
-                    key={campaign.id}
-                    className="w-[min(84vw,21rem)] shrink-0 snap-start sm:w-[21rem] lg:w-[22rem]"
-                  >
-                    <CampaignCard locale={locale}
-                      campaign={campaign}
-                      store={store}
-                      state="upcoming"
-                      showStore={showStore}
-                      analyticsSurface={analyticsSurface}
-                      compact
-                    />
-                  </div>
-                ))}
-              </UpcomingRail>
-            ) : (
-              <UpcomingCampaignList locale={locale}
-                campaigns={groups.upcoming}
-                showStore={showStore}
-                analyticsSurface={analyticsSurface}
-              />
-            )
+            <UpcomingCampaignList
+              locale={locale}
+              campaigns={groups.upcoming}
+              showStore={showStore}
+              analyticsSurface={analyticsSurface}
+              compact={homePreview}
+            />
           ) : (
             <p className="mt-5 rounded-lg border border-dashed border-white/15 bg-[#171717] px-5 py-5 text-sm leading-6 text-[#9b9a98]">
-              {dataUnavailable
+              {unavailable
                 ? t(locale, "Upcoming campaign availability cannot be confirmed right now.")
                 : emptyUpcomingMessage}
             </p>

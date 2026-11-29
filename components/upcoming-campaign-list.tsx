@@ -18,6 +18,7 @@ type UpcomingCampaignListProps = {
   locale?: Locale
   campaigns: readonly CampaignWithStore[]
   showStore: boolean
+  compact?: boolean
   analyticsSurface: AnalyticsSurface
 }
 
@@ -60,9 +61,10 @@ export function UpcomingCampaignList({ locale = 'en',
   campaigns,
   showStore,
   analyticsSurface,
+  compact = false,
 }: UpcomingCampaignListProps) {
   return (
-    <div className="mt-5 overflow-hidden rounded-xl border border-white/10 bg-[#151515]">
+    <div className={`overflow-hidden rounded-xl border border-white/10 bg-[#151515] ${compact ? 'mt-2' : 'mt-5'}`}>
       {campaigns.map(({ campaign, store }) => {
         const timing = campaign.starts
           ? { boundary: campaign.starts, purpose: 'start' as const }
@@ -88,10 +90,14 @@ export function UpcomingCampaignList({ locale = 'en',
               target="_blank"
               rel="noopener noreferrer"
               aria-label={t(locale, "View {value0} on {value1} (opens in a new tab)", { value0: campaign.name, value1: store.name })}
-              className="group grid min-h-24 gap-3 px-4 py-4 transition-colors hover:bg-white/[0.045] focus-visible:relative focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#f87171] sm:px-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(13rem,0.8fr)_minmax(13rem,0.85fr)_auto] lg:items-center lg:gap-5"
+              className={`group grid transition-colors hover:bg-white/[0.045] focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#f87171] ${
+                compact
+                  ? 'gap-x-3 gap-y-1 px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:px-4'
+                  : 'min-h-24 gap-3 px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(13rem,0.8fr)_minmax(13rem,0.85fr)_auto] lg:items-center lg:gap-5'
+              }`}
             >
               <div className="flex min-w-0 items-center gap-3">
-                {showStore ? (
+                {showStore && !compact ? (
                   <div className="shrink-0 rounded-md border border-white/10 bg-white/[0.035]">
                     <StoreIdentity store={store} variant="mini" />
                   </div>
@@ -102,7 +108,7 @@ export function UpcomingCampaignList({ locale = 'en',
                       {store.name}
                     </p>
                   ) : null}
-                  <h3 className="mt-1 text-base font-semibold leading-snug tracking-[-0.015em] text-white sm:text-lg">
+                  <h3 className={`mt-1 text-base font-semibold leading-snug tracking-[-0.015em] text-white ${compact ? 'wrap-anywhere' : 'sm:text-lg'}`}>
                     {campaign.name}
                   </h3>
                 </div>
@@ -122,14 +128,17 @@ export function UpcomingCampaignList({ locale = 'en',
                 )}
               </div>
 
-              <p className="text-sm tabular-nums text-[#aaa8a4]">
-                <CampaignDateRange locale={locale}
-                  starts={campaign.starts}
-                  ends={campaign.ends}
-                />
-              </p>
+              {!compact ? (
+                <p className="text-sm tabular-nums text-[#aaa8a4]">
+                  <CampaignDateRange
+                    locale={locale}
+                    starts={campaign.starts}
+                    ends={campaign.ends}
+                  />
+                </p>
+              ) : null}
 
-              <span className="inline-flex min-h-11 items-center text-sm font-bold text-white transition-colors group-hover:text-[#ef7777] lg:justify-end">
+              <span className={`inline-flex items-center font-bold text-white transition-colors group-hover:text-[#ef7777] ${compact ? 'min-h-6 text-xs' : 'min-h-11 text-sm lg:justify-end'}`}>
                 {t(locale, "Official sale")} <span className="ml-2" aria-hidden="true">↗</span>
                 <span className="sr-only"> {t(locale, "(opens in a new tab)")}</span>
               </span>

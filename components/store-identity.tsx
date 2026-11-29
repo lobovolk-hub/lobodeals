@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { Store, StoreSlug } from '@/lib/stores'
 
-type IdentityVariant = 'standard' | 'platform' | 'campaign' | 'mini' | 'hero'
+type IdentityVariant = 'standard' | 'platform' | 'campaign' | 'mini'
 
 // Interface accents, not reproductions of official marks or brand guidelines.
 type Treatment = { accent: string; composition: string; suffix?: string }

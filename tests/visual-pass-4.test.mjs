@@ -12,55 +12,6 @@ async function source(relativePath) {
   return readFile(path.join(root, relativePath), 'utf8')
 }
 
-test('hero is one full-bleed surface rather than an inner platform card', async () => {
-  const hero = await source('components/home-hero.tsx')
-
-  assert.match(hero, /<section[\s\S]*?data-hero-full-bleed/)
-  assert.match(hero, /home-hero-full-bleed/)
-  assert.match(hero, /absolute inset-0 bg-gradient-to-br/)
-  assert.doesNotMatch(hero, /min-h-60 overflow-hidden rounded-2xl border/)
-  assert.doesNotMatch(hero, /lg:grid-cols-\[minmax\(0,1\.05fr\)/)
-})
-
-test('four platform palettes and integrated visuals remain explicit', async () => {
-  const hero = await source('components/home-hero.tsx')
-
-  assert.equal((hero.match(/platform: '/g) || []).length, 4)
-  for (const platform of ['PlayStation', 'PC', 'Nintendo', 'Xbox']) {
-    assert.match(hero, new RegExp(`platform: '${platform}'`))
-  }
-  for (const color of ['#0759a5', '#235b78', '#d30a1c', '#16803d']) {
-    assert.match(hero, new RegExp(color, 'i'))
-  }
-  assert.match(hero, /left-\[48%\]/)
-  assert.doesNotMatch(hero, /https?:\/\//)
-})
-
-test('hero playback has an eight-second timer and persistent pause/play choice', async () => {
-  const hero = await source('components/home-hero.tsx')
-
-  assert.match(hero, /ROTATION_INTERVAL_MS = 8_000/)
-  assert.match(hero, /playbackChoiceMade\.current = true/)
-  assert.match(hero, /setPlayback\(!autoplayEnabled\)/)
-  assert.match(hero, /t\(locale, "Pause slideshow"\) : t\(locale, "Play slideshow"\)/)
-  assert.match(hero, /if \(!autoplayEnabled\) return/)
-  assert.match(hero, /setTimerReset\(\(current\) => current \+ 1\)/)
-})
-
-test('hero controls are centered, accessible, and reduced motion starts without autoplay', async () => {
-  const hero = await source('components/home-hero.tsx')
-
-  assert.match(hero, /absolute inset-x-0 bottom-4 z-30 flex justify-center/)
-  assert.match(hero, /aria-label=\{t\(locale, "Previous platform visual"\)\}/)
-  assert.match(hero, /aria-label=\{t\(locale, "Next platform visual"\)\}/)
-  assert.match(hero, /aria-label=\{t\(locale, "Show \{value0\} visual", \{ value0: slide\.platform \}\)\}/)
-  assert.match(hero, /aria-label=\{autoplayEnabled \? t\(locale, "Pause slideshow"\) : t\(locale, "Play slideshow"\)\}/)
-  assert.match(hero, /event\.key !== 'ArrowLeft'/)
-  assert.match(hero, /event\.key !== 'ArrowRight'/)
-  assert.match(hero, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)/)
-  assert.match(hero, /setAutoplayEnabled\(!media\.matches\)/)
-})
-
 test('Xbox campaign fallback and Rockstar Store use original identity panels', async () => {
   const artwork = await source('components/campaign-artwork.tsx')
   const storeLogo = await source('components/store-identity.tsx')
@@ -131,10 +82,10 @@ test('date-only remains calendar-only while source formatting excludes seconds',
   assert.doesNotMatch(sales, /second: '2-digit'/)
 })
 
-test('approved platform cards and Xbox identity remain untouched by the hero pass', async () => {
+test('platform cards and Xbox identity remain visible alongside the intro', async () => {
   const platform = await source('components/platform-card.tsx')
   const stores = await source('lib/stores.ts')
-  const hero = await source('components/home-hero.tsx')
+  const hero = await source('components/home-intro.tsx')
 
   assert.doesNotMatch(platform, /Official stores/i)
   assert.match(platform, /<PCIdentity/)

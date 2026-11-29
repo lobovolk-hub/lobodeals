@@ -16,7 +16,7 @@ test('ten unchanged official names share text identities in every variant', () =
   assert.deepEqual(stores.map(store => store.name), names)
   for (const store of stores) {
     assert.equal(Object.hasOwn(store, 'logo'), false)
-    for (const variant of ['standard', 'platform', 'campaign', 'mini', 'hero']) {
+    for (const variant of ['standard', 'platform', 'campaign', 'mini']) {
       const html = render(StoreIdentity, { store, variant })
       assert.ok(html.includes(`data-identity="${store.slug}"`))
       assert.ok(html.includes(`data-identity-variant="${variant}"`))
@@ -44,9 +44,6 @@ test('PC is a separate neutral platform in both languages, never Steam', async (
     assert.doesNotMatch(html, /Steam|data-identity="steam"/)
     assert.ok(html.includes(`href="${locale === 'es' ? '/es' : ''}/pc"`))
   }
-  const hero = await readFile('components/home-hero.tsx', 'utf8')
-  assert.match(hero, /<PCIdentity variant="hero"/)
-  assert.doesNotMatch(hero, /steam/i)
 })
 
 test('campaign fallback preserves names and uses original identities in EN and ES', () => {

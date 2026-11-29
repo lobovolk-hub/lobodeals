@@ -169,25 +169,19 @@ test('frontend renders official remote artwork with local failure fallback', asy
   assert.equal((card.match(/<a\b/g) || []).length, 1)
 })
 
-test('Upcoming rail controls and platform identity polish are explicit', async () => {
-  const rail = await source('components/upcoming-rail.tsx')
+test('Upcoming compact list and platform identity stay explicit', async () => {
+  const upcoming = await source('components/upcoming-campaign-list.tsx')
   const platform = await source('components/platform-card.tsx')
   const stores = await source('lib/stores.ts')
 
-  assert.match(rail, /aria-label=\{t\(locale, "Scroll upcoming sales left"\)\}/)
-  assert.match(rail, /aria-label=\{t\(locale, "Scroll upcoming sales right"\)\}/)
-  assert.match(rail, /disabled=\{!canScrollLeft\}/)
-  assert.match(rail, /disabled=\{!canScrollRight\}/)
-  assert.match(rail, /ArrowLeft/)
-  assert.match(rail, /ArrowRight/)
-  assert.match(rail, /handleControlKeyDown/)
-  assert.match(rail, /event\.key !== 'Enter'/)
-  assert.match(rail, /hidden justify-end gap-2 sm:flex/)
+  assert.match(upcoming, /compact = false/)
+  assert.match(upcoming, /focus-visible:outline/)
+  assert.match(upcoming, /CampaignTiming/)
 
   assert.match(platform, /<PCIdentity/)
   assert.doesNotMatch(platform, /slug === 'steam'/)
   assert.match(stores, /name: 'Xbox Store'/)
-  assert.match(platform, /min-h-28 flex-1 items-center justify-center/)
+  assert.match(platform, /flex-1 items-center justify-center/)
 })
 
 test('adapters use only shared automatic artwork discovery with no mappings', async () => {

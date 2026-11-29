@@ -170,11 +170,11 @@ test('sales browser renders one state for blocked or empty selections', async ()
   assert.doesNotMatch(browser, /Sales data is temporarily unavailable\.<\/p>[\s\S]*Current campaign availability/)
 })
 
-test('/sales Upcoming is a chronological compact list while Home keeps its rail', async () => {
+test('/sales Upcoming is a chronological compact list while Home uses the same list in compact mode', async () => {
   const sections = await source('components/campaign-sections.tsx')
   const list = await source('components/upcoming-campaign-list.tsx')
 
-  assert.match(sections, /homePreview \? \([\s\S]*<UpcomingRail locale=\{locale\}>/)
+  assert.match(sections, /compact=\{homePreview\}/)
   assert.match(sections, /<UpcomingCampaignList/)
   assert.match(list, /StoreIdentity store=\{store\} variant="mini"/)
   assert.match(list, /campaign\.name/)

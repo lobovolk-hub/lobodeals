@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { loadModule } from './helpers/load-module.mjs'
+
+const { selectHomeCampaigns } = await loadModule('lib/home-campaign-selection.ts')
+const { getHomeSalesAvailability } = await loadModule('lib/sales-availability.ts')
+const { groupPublicCampaigns } = await loadModule('lib/public-sales-runtime.ts')
+const { CampaignSections } = await loadModule('components/campaign-sections.tsx')
+const { HomeIntro } = await loadModule('components/home-intro.tsx')
+const stores = ['steam', 'microsoft-store', 'epic-games-store', 'gog', 'ea-app']
+  .map(slug => ({ slug, name: slug }))
+
+function entry(id, store = 0, extra = {}) {
+  return {
+    store: stores[store],
+    campaign: {
+      id, name: id, storeSlug: stores[store].slug, officialUrl: 'https://store.steampowered.com/',
+      lifecycle: { basis: 'official-source', status: 'live' }, ...extra,
+    },
+  }
+}
+
+const ids = entries => entries.map(({ campaign }) => campaign.id)
+
+test('Home selects 0 to 4 Live with neutral diversity, backfill, deduplication and stable order', () => {
+  const a = entry('a')
+  const b = entry('b')
+  const c = entry('c', 1)
+  const d = entry('d', 2)
+  const e = entry('e', 3)
+  const f = entry('f', 4)
+  for (const [live, expected] of [
+    [[], []], [[a], ['a']], [[a, b], ['a', 'b']], [[a, b, c], ['a', 'b', 'c']],
+    [[a, b, c, d], ['a', 'b', 'c', 'd']], [[a, entry('a', 4), b, c, d, e, f], ['a', 'c', 'd', 'e']],
+    [[a, b, entry('g'), entry('h'), entry('i')], ['a', 'b', 'g', 'h']],
+  ]) {
+    const groups = { live: Object.freeze(live), upcoming: Object.freeze([a, b, c, d]) }
+    for (let i = 0; i < 2; i++) {
+      const result = selectHomeCampaigns(groups)
+      assert.deepEqual(ids(result.live), expected)
+      assert.deepEqual(ids(result.upcoming), ['a', 'b', 'c'])
+    }
+  }
+})
+
+test('Home preview follows runtime order, tie breakers and exact start and end transitions', () => {
+  const starts = { precision: 'datetime', dateTime: '2026-11-29T03:00:00Z' }
+  const ends = { precision: 'datetime', dateTime: '2026-11-29T06:00:00Z' }
+  const upcoming = entry('changing', 3, { lifecycle: { basis: 'exact-time' }, starts, ends })
+  const campaigns = [entry('z', 2, { ends }), entry('a', 1, { ends }), upcoming].map(x => x.campaign)
+  const preview = time => selectHomeCampaigns(groupPublicCampaigns(campaigns, stores, new Date(time)))
+  const before = preview('2026-11-29T02:59:59Z')
+  assert.deepEqual(ids(before.live), ['a', 'z'])
+  assert.deepEqual(ids(before.upcoming), ['changing'])
+  assert.deepEqual(ids(preview(starts.dateTime).live), ['a', 'changing', 'z'])
+  assert.deepEqual(ids(preview(starts.dateTime).upcoming), [])
+  assert.deepEqual(ids(preview(ends.dateTime).live), [])
+})
+
+test('Home availability distinguishes complete reads, partial store errors and total failure', () => {
+  const slugs = ['steam', 'ea-app']
+  const steam = { storeSlug: 'steam', availability: 'available' }
+  const ea = { storeSlug: 'ea-app', availability: 'temporarily_unavailable' }
+  assert.equal(getHomeSalesAvailability([steam, { ...ea, availability: 'available' }], slugs, false), 'available')
+  assert.equal(getHomeSalesAvailability([steam, ea], slugs, false), 'partial')
+  assert.equal(getHomeSalesAvailability([steam], slugs, false), 'partial')
+  assert.equal(getHomeSalesAvailability([steam, ea], slugs, true), 'unavailable')
+  assert.equal(getHomeSalesAvailability([ea], slugs, false), 'unavailable')
+})
+
+function markup(locale, homePreview, campaigns, homeAvailability = 'available') {
+  const sections = renderToStaticMarkup(createElement(CampaignSections, {
+    campaigns, stores, locale, homePreview, idPrefix: homePreview ? 'home' : 'sales',
+    analyticsSurface: homePreview ? 'home' : 'sales', homeAvailability,
+    betweenSections: homePreview ? createElement('section', { id: 'platforms' }) : undefined,
+  }))
+  return homePreview ? renderToStaticMarkup(createElement(HomeIntro, { locale })) + sections : sections
+}
+
+test('both Home locales use Sales-first, localized links and one official outbound link per card', () => {
+  const live = stores.map((_, i) => entry('live-' + i, i))
+  const upcoming = stores.map((_, i) => entry('future-' + i, 0, {
+    lifecycle: { basis: 'official-source', status: 'upcoming' },
+    starts: { precision: 'date', date: '2099-01-0' + (i + 1) },
+  }))
+  const campaigns = [...live, ...upcoming].map(x => x.campaign)
+  for (const [locale, prefix, heading, cta] of [
+    ['en', '', 'Official stores. Live sales.', 'View all sales'],
+    ['es', '/es', 'Tiendas oficiales. Ofertas activas.', 'Ver todas las ofertas'],
+  ]) {
+    const html = markup(locale, true, campaigns)
+    const sections = [heading, 'id="home-live-heading"', 'id="platforms"', 'id="home-upcoming-heading"']
+      .map(fragment => html.indexOf(fragment))
+    assert.ok(sections.every((position, i) => position >= 0 && (i === 0 || position > sections[i - 1])))
+    assert.ok(html.includes(cta))
+    assert.ok(html.includes('href="' + prefix + '/sales"'))
+    assert.ok(html.includes('href="' + prefix + '/sales#sales-upcoming-heading"'))
+    assert.equal((html.match(/data-lobodeals-outbound="true"/g) ?? []).length, 7)
+    assert.equal((html.match(/data-analytics-surface="home"/g) ?? []).length, 7)
+    assert.equal((html.match(/data-outbound-type="sale"/g) ?? []).length, 7)
+    assert.equal((html.match(/data-link-mode="official"/g) ?? []).length, 7)
+    assert.doesNotMatch(html, /data-sale-campaign-id="(?:live-4|future-3|future-4)"/)
+    assert.equal((markup(locale, false, campaigns).match(/data-analytics-surface="sales"/g) ?? []).length, 10)
+  }
+})
+
+test('Home retains Directory and Upcoming when Live is empty and labels source uncertainty distinctly', () => {
+  const upcoming = entry('upcoming', 0, { lifecycle: { basis: 'official-source', status: 'upcoming' } })
+  const empty = markup('en', true, [upcoming.campaign])
+  assert.match(empty, /No live official store campaigns are available/)
+  assert.match(empty, /id="platforms"/)
+  assert.match(empty, /data-sale-campaign-id="upcoming"/)
+  const unavailable = markup('en', true, [], 'unavailable')
+  assert.match(unavailable, /Current campaign availability cannot be confirmed/)
+  assert.doesNotMatch(unavailable, /No live official store campaigns/)
+  const partial = markup('en', true, [entry('confirmed').campaign], 'partial')
+  assert.match(partial, /Previously confirmed campaigns remain visible/)
+  assert.match(partial, /data-sale-campaign-id="confirmed"/)
+})

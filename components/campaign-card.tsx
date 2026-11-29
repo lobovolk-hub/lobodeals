@@ -62,10 +62,16 @@ export function CampaignCard({ locale = 'en',
         target="_blank"
         rel="noopener noreferrer"
         aria-label={t(locale, "View {value0} on {value1} (opens in a new tab)", { value0: campaign.name, value1: store.name })}
-        className="group flex h-full flex-col overflow-hidden rounded-xl border border-white/10 bg-[#171717] shadow-[0_16px_38px_rgba(0,0,0,0.18)] transition duration-200 hover:-translate-y-0.5 hover:border-white/25 hover:bg-[#1b1b1b] hover:shadow-[0_20px_50px_rgba(0,0,0,0.3)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f87171]"
+        className={`group h-full min-w-0 overflow-hidden border border-white/10 bg-[#171717] transition duration-200 hover:border-white/25 hover:bg-[#1b1b1b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f87171] ${
+          compact
+            ? 'grid grid-cols-[minmax(0,30%)_minmax(0,1fr)] rounded-lg md:flex md:flex-col'
+            : 'flex flex-col rounded-xl shadow-[0_16px_38px_rgba(0,0,0,0.18)] hover:-translate-y-0.5 hover:shadow-[0_20px_50px_rgba(0,0,0,0.3)]'
+        }`}
       >
-        <div className="border-b border-white/10">
-          <CampaignArtwork locale={locale}
+        <div className={compact ? 'relative min-h-24 border-white/10 max-md:border-r md:border-b' : 'border-b border-white/10'}>
+          <CampaignArtwork
+            key={campaign.artworkUrl}
+            locale={locale}
             artworkUrl={campaign.artworkUrl}
             campaignName={campaign.name}
             compact={compact}
@@ -74,12 +80,12 @@ export function CampaignCard({ locale = 'en',
           />
         </div>
 
-        <div className={`flex flex-1 flex-col ${compact ? 'p-4' : 'p-5'}`}>
-          <div className="flex items-center justify-between gap-3">
+        <div className={`flex min-w-0 flex-1 flex-col ${compact ? 'gap-1 p-2.5 sm:p-3 [&>p]:mt-0 [&>p]:text-xs' : 'p-5'}`}>
+          <div className={compact ? 'flex flex-wrap items-center justify-between gap-x-2 gap-y-1' : 'flex items-center justify-between gap-3'}>
             {showStore ? (
               <div className="flex min-w-0 items-center gap-2">
-                <StoreIdentity store={store} variant="mini" />
-                <p className="min-w-0 truncate text-xs font-bold uppercase tracking-[0.12em] text-[#bdbbb7]">
+                {!compact ? <StoreIdentity store={store} variant="mini" /> : null}
+                <p className={compact ? 'text-xs font-semibold wrap-anywhere text-[#d1cfcb]' : 'min-w-0 truncate text-xs font-bold uppercase tracking-[0.12em] text-[#bdbbb7]'}>
                   {store.name}
                 </p>
               </div>
@@ -87,7 +93,7 @@ export function CampaignCard({ locale = 'en',
               <span aria-hidden="true" />
             )}
             <span
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.66rem] font-black uppercase tracking-[0.15em] ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border font-black uppercase ${compact ? 'px-1.5 py-0.5 text-[0.65rem] tracking-wide' : 'px-2.5 py-1 text-[0.66rem] tracking-[0.15em]'} ${
                 state === 'live'
                   ? 'border-[#d83a3a]/60 bg-[#990303] text-white shadow-[0_0_0_1px_rgba(255,255,255,0.04)]'
                   : 'border-white/15 bg-white/[0.06] text-[#c4c2be]'
@@ -106,8 +112,8 @@ export function CampaignCard({ locale = 'en',
           </div>
 
           <h3
-            className={`mt-4 font-semibold leading-snug tracking-[-0.02em] text-white ${
-              compact ? 'text-lg' : 'text-xl'
+            className={`font-semibold leading-tight tracking-[-0.02em] text-white ${
+              compact ? 'wrap-anywhere text-base' : 'mt-4 text-xl leading-snug'
             }`}
           >
             {campaign.name}
@@ -119,9 +125,11 @@ export function CampaignCard({ locale = 'en',
               purpose={timing.purpose}
               state={state}
             />
+          ) : compact ? (
+            <p className="text-[#b7b4ae]">{t(locale, 'Timing not published')}</p>
           ) : null}
 
-          <span className="mt-auto inline-flex min-h-11 items-end pt-5 text-sm font-bold text-white transition-colors group-hover:text-[#ef7777]">
+          <span className={`mt-auto inline-flex items-end font-bold text-white transition-colors group-hover:text-[#ef7777] ${compact ? 'pt-1 text-xs' : 'min-h-11 pt-5 text-sm'}`}>
             {t(locale, "View official sale")} <span className="ml-2" aria-hidden="true">↗</span>
             <span className="sr-only"> {t(locale, "(opens in a new tab)")}</span>
           </span>

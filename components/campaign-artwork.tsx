@@ -3,7 +3,7 @@
 import type { Locale } from '@/lib/locale'
 import { t } from '@/lib/i18n'
 
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { StoreIdentity } from '@/components/store-identity'
 import { getStoreVisualClassName } from '@/lib/store-visuals'
 import type { CampaignState, CampaignStore } from '@/lib/sales'
@@ -28,7 +28,7 @@ function ArtworkFallback({ locale = 'en',
   return (
     <div
       data-artwork-fallback
-      className={`relative aspect-video overflow-hidden bg-gradient-to-br ${getStoreVisualClassName(
+      className={`relative aspect-video overflow-hidden bg-gradient-to-br ${compact ? 'max-md:absolute max-md:inset-0 max-md:aspect-auto' : ''} ${getStoreVisualClassName(
         store.slug
       )}`}
     >
@@ -57,12 +57,12 @@ function ArtworkFallback({ locale = 'en',
         </div>
       ) : null}
 
-      <div className="relative flex h-full flex-col justify-between p-4 sm:p-5">
+      <div className={`relative flex h-full flex-col justify-between p-4 sm:p-5 ${compact ? 'max-md:items-center max-md:justify-center max-md:p-1' : ''}`}>
         <div className="flex min-w-0 items-center gap-2 text-white/70">
           <div className="rounded-md border border-white/10 bg-black/15 px-1">
             <StoreIdentity store={store} variant="mini" />
           </div>
-          <span className="truncate text-[0.62rem] font-black uppercase tracking-[0.14em]">
+          <span className={`truncate text-[0.62rem] font-black uppercase tracking-[0.14em] ${compact ? 'max-md:hidden' : ''}`}>
             {store.name}
           </span>
         </div>
@@ -71,13 +71,13 @@ function ArtworkFallback({ locale = 'en',
           data-campaign-title-art
           aria-hidden="true"
           className={`line-clamp-3 max-w-[92%] text-balance font-black uppercase leading-[0.92] tracking-[-0.045em] text-white drop-shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition-transform duration-200 group-hover:translate-x-0.5 ${
-            compact ? 'text-2xl sm:text-[1.7rem]' : 'text-3xl sm:text-[2rem]'
+            compact ? 'text-[clamp(1rem,2vw,1.7rem)] max-md:hidden' : 'text-3xl sm:text-[2rem]'
           }`}
         >
           {campaignName}
         </p>
 
-        <div className="flex items-center gap-2 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-white/55">
+        <div className={`flex items-center gap-2 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-white/55 ${compact ? 'max-md:hidden' : ''}`}>
           <span
             className={`h-1.5 w-1.5 rounded-full ${
               state === 'live' ? 'bg-[#ef7777]' : 'bg-white/45'
@@ -99,6 +99,9 @@ export function CampaignArtwork({ locale = 'en',
   store,
 }: CampaignArtworkProps) {
   const [failed, setFailed] = useState(false)
+  const checkHydratedImage = useCallback((image: HTMLImageElement | null) => {
+    if (image?.complete && image.naturalWidth === 0) setFailed(true)
+  }, [])
 
   if (!artworkUrl || failed) {
     return (
@@ -112,26 +115,29 @@ export function CampaignArtwork({ locale = 'en',
   }
 
   return (
-    <div className="relative aspect-video overflow-hidden bg-[#111]">
+    <div className={`relative aspect-video overflow-hidden bg-[#111] ${compact ? 'max-md:absolute max-md:inset-0 max-md:aspect-auto' : ''}`}>
       {/* Official remote metadata can use many first-party CDNs, so this MVP
           intentionally avoids a server image proxy and its SSRF surface. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
+        ref={checkHydratedImage}
         src={artworkUrl}
         alt={t(locale, "{value0} official campaign artwork", { value0: campaignName })}
         loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"
-        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+        className={`h-full w-full ${compact ? 'object-contain' : 'object-cover transition-transform duration-300 group-hover:scale-[1.02]'}`}
         onError={(event) => {
           event.currentTarget.hidden = true
           setFailed(true)
         }}
       />
-      <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent"
-        aria-hidden="true"
-      />
+      {!compact ? (
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent"
+          aria-hidden="true"
+        />
+      ) : null}
     </div>
   )
 }

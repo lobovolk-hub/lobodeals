@@ -22,8 +22,8 @@ test('locale contract accepts only en/es and derives the document language from 
   assert.equal(localeFromPath('/esoteric'), 'en')
 })
 
-test('148 approved message keys have parity, matching variables and no pending or English fallback', () => {
-  assert.equal(Object.keys(dictionaries.en).length, 148)
+test('150 approved message keys have parity, matching variables and no pending or English fallback', () => {
+  assert.equal(Object.keys(dictionaries.en).length, 150)
   assert.deepEqual(Object.keys(dictionaries.en), Object.keys(dictionaries.es))
   for (const key of ['Back', 'Store']) assert.equal(Object.hasOwn(dictionaries.en, key), false)
   for (const key of Object.keys(dictionaries.en)) {
@@ -204,13 +204,18 @@ test('rendered campaign cards keep official names, URLs, date precision and anal
 })
 
 test('rendered Home and profile links preserve the selected language', async () => {
-  const { HomeHero } = await loadModule('components/home-hero.tsx')
+  const { HomeIntro } = await loadModule('components/home-intro.tsx')
+  const { CampaignSections } = await loadModule('components/campaign-sections.tsx')
+  const { PlatformCard } = await loadModule('components/platform-card.tsx')
   const { StoreProfileHero } = await loadModule('components/store-profile-hero.tsx')
   const { StoreCard } = await loadModule('components/store-card.tsx')
-  const home = renderToStaticMarkup(createElement(HomeHero, { locale: 'es' }))
+  const home = renderToStaticMarkup(createElement(CampaignSections, {
+    locale: 'es', campaigns: [], stores: [], idPrefix: 'home', analyticsSurface: 'home',
+    homePreview: true, betweenSections: createElement(PlatformCard, { locale: 'es', platform: 'pc' })
+  }))
   assert.match(home, /href="\/es\/sales"/)
   assert.match(home, /href="\/es\/pc"/)
-  assert.match(home, /Descubre qué campañas de descuentos de videojuegos están activas/)
+  assert.match(renderToStaticMarkup(createElement(HomeIntro, { locale: 'es' })), /Tiendas oficiales. Ofertas activas./)
   const steam = stores.find((store) => store.slug === 'steam')
   assert.match(renderToStaticMarkup(createElement(StoreProfileHero, { store: steam, locale: 'es' })), /href="\/es\/pc"/)
   assert.match(renderToStaticMarkup(createElement(StoreCard, { store: steam, locale: 'es' })), /href="\/es\/services\/steam"/)

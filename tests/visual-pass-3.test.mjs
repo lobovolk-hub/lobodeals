@@ -9,43 +9,14 @@ async function source(relativePath) {
   return readFile(path.join(root, relativePath), 'utf8')
 }
 
-test('Home hero keeps stable product copy and four nonessential platform visuals', async () => {
-  const hero = await source('components/home-hero.tsx')
+test('Home introduction has the approved copy and leaves navigation in content sections', async () => {
+  const intro = await source('components/home-intro.tsx')
   const home = await source('components/home-page.tsx')
 
-  assert.match(hero, /Know where official game sales are happening"\)\}\s*<\/h1>/)
-  assert.doesNotMatch(hero, /Know where official game sales are happening\./)
-  assert.equal((hero.match(/platform: '/g) || []).length, 4)
-  for (const platform of ['PlayStation', 'PC', 'Nintendo', 'Xbox']) {
-    assert.match(hero, new RegExp(`platform: '${platform}'`))
-  }
-  assert.match(hero, /href=\{localizedHref\("\/sales", locale\)\}/)
-  assert.match(hero, /href="#platforms"/)
-  assert.match(home, /<HomeHero locale=\{locale\} \/>[\s\S]*?Explore by Platform/)
-  assert.doesNotMatch(`${home}\n${hero}`, /United States|US market scope/i)
-})
-
-test('hero autoplay is resettable and reduced motion starts paused', async () => {
-  const hero = await source('components/home-hero.tsx')
-
-  assert.match(hero, /ROTATION_INTERVAL_MS = 8_000/)
-  assert.match(hero, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)/)
-  assert.match(hero, /setAutoplayEnabled\(!media\.matches\)/)
-  assert.match(hero, /if \(!autoplayEnabled\) return/)
-  assert.match(hero, /setTimerReset\(\(current\) => current \+ 1\)/)
-})
-
-test('hero controls expose previous, next, indicators, and keyboard navigation', async () => {
-  const hero = await source('components/home-hero.tsx')
-
-  assert.match(hero, /aria-label=\{t\(locale, "Previous platform visual"\)\}/)
-  assert.match(hero, /aria-label=\{t\(locale, "Next platform visual"\)\}/)
-  assert.match(hero, /aria-label=\{t\(locale, "Show \{value0\} visual", \{ value0: slide\.platform \}\)\}/)
-  assert.match(hero, /aria-pressed=\{activeSlide === index\}/)
-  assert.match(hero, /event\.key !== 'ArrowLeft'/)
-  assert.match(hero, /event\.key !== 'ArrowRight'/)
-  assert.match(hero, /aria-label=\{autoplayEnabled \? t\(locale, "Pause slideshow"\) : t\(locale, "Play slideshow"\)\}/)
-  assert.equal((hero.match(/<button\b/g) || []).length, 4)
+  assert.match(intro, /Official stores. Live sales./)
+  assert.match(home, /<HomeIntro locale=\{locale\} \/>/)
+  assert.doesNotMatch(intro, /<Link|<button|useEffect|useState/)
+  assert.doesNotMatch(home + intro, /United States|US market scope/i)
 })
 
 test('platform cards share one hierarchy and remove the redundant label', async () => {
@@ -104,8 +75,8 @@ test('Live energy and exact counters derive seconds without altering source prec
   )
 })
 
-test('hero uses documented original identities and no campaign mappings', async () => {
-  const hero = await source('components/home-hero.tsx')
+test('intro uses documented original identities and no campaign mappings', async () => {
+  const hero = await source('components/home-intro.tsx')
   const docs = await source('docs/service-brand-assets.md')
 
   assert.match(docs, /original LoboDeals identity panels/)

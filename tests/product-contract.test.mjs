@@ -359,17 +359,12 @@ test('seven independent store profiles are static, reject unknown slugs, and con
   assert.match(routeSource, /<CampaignSections/)
 })
 
-test('Header, Explore by Platform, and Home hero use PC-first platform order', async () => {
+test('Header and Explore by Platform use PC-first platform order', async () => {
   const home = await readFile(path.join(root, 'components/home-page.tsx'), 'utf8')
   const navigation = await readFile(
     path.join(root, 'components/site-navigation.tsx'),
     'utf8'
   )
-  const hero = await readFile(
-    path.join(root, 'components/home-hero.tsx'),
-    'utf8'
-  )
-
   assert.match(
     navigation,
     /const navigation = \[\s*\{ href: '\/pc', label: 'PC' \},\s*\{ href: '\/playstation', label: 'PlayStation' \},\s*\{ href: '\/nintendo', label: 'Nintendo' \},\s*\{ href: '\/xbox', label: 'Xbox' \},\s*\{ href: '\/sales', label: 'Sales' \},\s*\]/
@@ -378,14 +373,10 @@ test('Header, Explore by Platform, and Home hero use PC-first platform order', a
     home,
     /const platforms = \[\s*'pc',\s*'playstation',\s*'nintendo',\s*'xbox',\s*\]/
   )
-  assert.match(
-    hero,
-    /const heroSlides = \[\s*\{\s*platform: 'PC'[\s\S]*?\{\s*platform: 'PlayStation'[\s\S]*?\{\s*platform: 'Nintendo'[\s\S]*?\{\s*platform: 'Xbox'/
-  )
 })
 test('home, platform, Sales, and shell protect the approved structure', async () => {
   const home = await readFile(path.join(root, 'components/home-page.tsx'), 'utf8')
-  const hero = await readFile(path.join(root, 'components/home-hero.tsx'), 'utf8')
+  const hero = await readFile(path.join(root, 'components/home-intro.tsx'), 'utf8')
   const platform = await readFile(
     path.join(root, 'components/platform-page.tsx'),
     'utf8'
@@ -408,9 +399,11 @@ test('home, platform, Sales, and shell protect the approved structure', async ()
     'utf8'
   )
 
-  assert.ok(home.indexOf('Explore by Platform') < home.indexOf('<CampaignSections'))
-  assert.match(home, /<HomeHero locale=\{locale\} \/>/)
-  assert.match(hero, /Know where official game sales are happening/)
+  assert.match(home, /betweenSections=\{platformsSection\}/)
+  assert.ok(sections.indexOf('Live now') < sections.indexOf('{betweenSections}'))
+  assert.ok(sections.indexOf('{betweenSections}') < sections.indexOf('Announced official campaigns'))
+  assert.match(home, /<HomeIntro locale=\{locale\} \/>/)
+  assert.match(hero, /Official stores. Live sales./)
   assert.ok(platform.indexOf('Official Stores') < platform.indexOf('<CampaignSections'))
   assert.match(platform, /<SingleStoreSummary[\s\S]*?platform=\{platform\}[\s\S]*?name=\{name\}[\s\S]*?store=\{singleStore\}[\s\S]*?\/>/)
   assert.match(sales, /<SalesBrowser/)
@@ -422,7 +415,7 @@ test('home, platform, Sales, and shell protect the approved structure', async ()
   )
   assert.match(sections, /Sales data is temporarily unavailable\./)
   assert.match(sections, /groups\.live\.map/)
-  assert.match(sections, /groups\.upcoming\.map/)
+  assert.match(sections, /campaigns=\{groups\.upcoming\}/)
   assert.doesNotMatch(sections, /dataUnavailable\s*\?\s*null\s*:/)
   assert.match(shell, /sticky top-0/)
   assert.match(shell, /<SiteNavigation locale=\{locale\} \/>/)
@@ -454,7 +447,7 @@ test('home, platform, Sales, and shell protect the approved structure', async ()
 
 test('visual pass keeps Home public-facing and makes cards fully navigable', async () => {
   const home = await readFile(path.join(root, 'components/home-page.tsx'), 'utf8')
-  const hero = await readFile(path.join(root, 'components/home-hero.tsx'), 'utf8')
+  const hero = await readFile(path.join(root, 'components/home-intro.tsx'), 'utf8')
   const platformCard = await readFile(
     path.join(root, 'components/platform-card.tsx'),
     'utf8'
@@ -467,19 +460,14 @@ test('visual pass keeps Home public-facing and makes cards fully navigable', asy
     path.join(root, 'components/campaign-sections.tsx'),
     'utf8'
   )
-  const upcomingRail = await readFile(
-    path.join(root, 'components/upcoming-rail.tsx'),
-    'utf8'
-  )
 
-  assert.match(hero, /Official game sales/i)
+  assert.match(hero, /Official stores. Live sales./)
   assert.doesNotMatch(`${home}\n${hero}`, /United States|US market scope/i)
   assert.match(home, /<CampaignSections[\s\S]*?homePreview/)
-  assert.match(sections, /<UpcomingRail locale=\{locale\}>/)
-  assert.match(upcomingRail, /overflow-x-auto/)
-  assert.match(upcomingRail, /snap-mandatory/)
+  assert.match(sections, /<UpcomingCampaignList/)
+  assert.doesNotMatch(sections, /UpcomingRail|snap-mandatory/)
   assert.match(sections, /View all upcoming sales/)
-  assert.match(sections, /href=\{localizedHref\("\/sales", locale\)\}/)
+  assert.match(sections, /#sales-upcoming-heading/)
 
   assert.equal((campaignCard.match(/<a\b/g) || []).length, 1)
   assert.ok(campaignCard.indexOf('<a\n') < campaignCard.indexOf('<StoreIdentity'))

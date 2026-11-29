@@ -8,12 +8,12 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import ts from 'typescript'
 import { loadModule } from './helpers/load-module.mjs'
 
-const enCopy = 'LoboDeals helps you find official digital game stores and see which sale campaigns are live or coming next.'
-const esCopy = 'LoboDeals te ayuda a encontrar tiendas digitales oficiales de videojuegos y ver qué campañas de ofertas están activas o llegarán próximamente.'
+const enCopy = 'Discover official game stores and find out which sales are live or coming next.'
+const esCopy = 'Descubre tiendas oficiales de videojuegos y conoce qué campañas de ofertas están activas o próximas.'
 const oldKey = 'Find official digital game stores and see which sale campaigns are live or coming next.'
 const seo = await loadModule('lib/seo.ts')
 const { dictionaries, t } = await loadModule('lib/i18n.ts')
-const { HomeHero } = await loadModule('components/home-hero.tsx')
+const { HomeIntro } = await loadModule('components/home-intro.tsx')
 
 // Render the real route and hero in memory. Omit the asynchronous Sales subtree:
 // this identity test must neither call the backend nor generate Next type files.
@@ -26,7 +26,7 @@ async function renderHomeRoute(file) {
   const exports = {}
   const dependencies = {
     'react/jsx-runtime': jsxRuntime,
-    '@/components/home-page': { default: ({ locale }) => createElement(HomeHero, { locale }) },
+    '@/components/home-page': { default: ({ locale }) => createElement(HomeIntro, { locale }) },
     '@/lib/seo': seo,
   }
   vm.runInNewContext(code, {
@@ -73,17 +73,16 @@ test('structured identity is owned only by the English root, never a shared layo
 })
 
 for (const [locale, copy, otherCopy] of [['en', enCopy, esCopy], ['es', esCopy, enCopy]]) {
-  test(`${locale} hero renders the exact approved description once with the existing H1 and eyebrow`, () => {
+  test(`${locale} hero renders the exact approved description once with the Sales-first H1`, () => {
     assert.equal(t(locale, enCopy), copy)
     assert.equal(Object.values(dictionaries[locale]).filter(value => value === copy).length, 1)
     assert.equal(Object.hasOwn(dictionaries[locale], oldKey), false)
-    const html = renderToStaticMarkup(createElement(HomeHero, { locale }))
+    const html = renderToStaticMarkup(createElement(HomeIntro, { locale }))
     assert.equal(html.split(copy).length - 1, 1)
     assert.ok(!html.includes(otherCopy))
     assert.ok(!html.includes(oldKey))
     assert.ok(!html.includes('Encuentra tiendas digitales oficiales de videojuegos y descubre qué campañas de ofertas están activas o próximas.'))
-    assert.ok(html.includes(t(locale, 'Know where official game sales are happening')))
-    assert.ok(html.includes(t(locale, 'Official game sales')))
+    assert.ok(html.includes(t(locale, 'Official stores. Live sales.')))
     assert.equal((html.match(/<h1\b/g) || []).length, 1)
   })
 }

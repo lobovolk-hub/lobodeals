@@ -16,6 +16,21 @@ export type SalesAvailability = Readonly<{
   availability: 'available' | 'temporarily_unavailable'
 }>
 
+export type HomeSalesAvailability = 'available' | 'partial' | 'unavailable'
+
+export function getHomeSalesAvailability(
+  availability: readonly SalesAvailability[],
+  storeSlugs: readonly string[],
+  sourceUnavailable: boolean
+): HomeSalesAvailability {
+  if (sourceUnavailable) return 'unavailable'
+  const usable = new Set(availability.filter((store) => store.availability === 'available')
+    .map((store) => store.storeSlug))
+  const available = storeSlugs.filter((slug) => usable.has(slug)).length
+  if (available === storeSlugs.length) return 'available'
+  return available > 0 ? 'partial' : 'unavailable'
+}
+
 export type SalesSelectionState =
   | 'content'
   | 'content-with-availability-notice'

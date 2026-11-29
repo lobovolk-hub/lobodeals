@@ -129,7 +129,6 @@
 .identity-plate[data-composition="graphite"] .identity-plate__shape--4 { right: -2%; width: 59%; bottom: 10%; height: 6%; }
 
 .identity-plate--campaign { width: 10rem; }
-.identity-plate--hero { height: 8rem; }
 .identity-plate--mini { width: 5rem; height: 2rem; flex-shrink: 0; border-radius: 0.25rem; }
 .identity-plate.identity-plate--mini .identity-plate__name { padding: 0.125rem 0.35rem; font-size: 0.6875rem; line-height: 1.05; letter-spacing: -0.02em; text-transform: none; text-shadow: none; }
 .identity-plate.identity-plate--mini .identity-plate__name--long { font-size: 0.625rem; }
@@ -138,7 +137,6 @@
 @media (min-width: 640px) {
   .identity-plate--standard, .identity-plate--platform, .identity-plate--campaign { height: 7rem; }
   .identity-plate--campaign { width: 12rem; }
-  .identity-plate--hero { height: 9rem; }
 }
 
 * {
@@ -173,22 +171,20 @@ a {
   outline-offset: 3px;
 }
 
-.upcoming-preview {
-  overscroll-behavior-inline: contain;
-}
-
-@media (min-width: 640px) {
-  .upcoming-preview {
-    scrollbar-width: none;
+@media (max-width: 639px) {
+  .home-platform-identity .identity-plate {
+    height: 3.5rem;
   }
 
-  .upcoming-preview::-webkit-scrollbar {
-    display: none;
+  .home-platform-identity .identity-plate .identity-plate__name {
+    padding: 0.25rem;
+    font-size: clamp(0.75rem, 13cqw, 1.25rem);
   }
-}
 
-.home-upcoming-section {
-  contain: paint;
+  .home-platform-identity .identity-plate__secondary {
+    margin-top: 0.2rem;
+    letter-spacing: 0.12em;
+  }
 }
 
 @keyframes live-signal {

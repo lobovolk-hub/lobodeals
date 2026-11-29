@@ -161,7 +161,8 @@ test('/sales integrates the accessible store filter into its header', async () =
 test('sales browser renders one state for blocked or empty selections', async () => {
   const browser = await source('components/sales-browser.tsx')
 
-  assert.match(browser, /selectionState === 'unavailable' \|\| selectionState === 'empty'/)
+  assert.match(browser, /unavailableContent: selectionMessage\('unavailable'\)/)
+  assert.match(browser, /emptyContent: selectionMessage\('empty'\)/)
   assert.match(browser, /Sales data is temporarily unavailable\./)
   assert.match(browser, /Sales data is temporarily unavailable for this store\./)
   assert.match(browser, /selectedStoreSlug === null/)

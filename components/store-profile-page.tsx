@@ -12,7 +12,7 @@ import {
   projectCampaignStores,
   projectPublicCampaigns,
 } from '@/lib/sales'
-import { getSalesSelectionState } from '@/lib/sales-availability'
+import { getSalesRenderTime } from '@/lib/sales-render-time'
 import { loadSalesFeed } from '@/lib/sales-source'
 import { getStoreBySlug, storeProfileStaticParams } from '@/lib/stores'
 
@@ -61,15 +61,10 @@ export default async function StoreProfilePage({ params, locale = 'en' }: StoreP
   if (!store || !storeProfileStaticParams.some((entry) => entry.slug === slug)) notFound()
 
   const salesFeed = await loadSalesFeed()
+  const initialTime = await getSalesRenderTime()
   const campaigns = getCampaignsByStore(salesFeed.campaigns, store.slug)
   const publicCampaigns = projectPublicCampaigns(campaigns)
   const campaignStores = projectCampaignStores([store])
-  const salesState = getSalesSelectionState({
-    selectedStoreSlug: store.slug,
-    campaignCount: campaigns.length,
-    availability: salesFeed.availability,
-    sourceUnavailable: salesFeed.sourceUnavailable,
-  })
 
   return (
     <main>
@@ -77,19 +72,32 @@ export default async function StoreProfilePage({ params, locale = 'en' }: StoreP
         <StoreProfileHero locale={locale} store={store} />
       </article>
 
-      {salesState === 'unavailable' ? (
-        <section
-          data-store-sales-state="unavailable"
-          aria-live="polite"
-          className="border-t border-white/10"
-        >
-          <p className="mx-auto my-8 w-[calc(100%-2rem)] max-w-7xl rounded-lg border border-dashed border-amber-200/15 bg-amber-100/[0.035] px-5 py-5 text-sm leading-6 text-[#c8bda7] sm:w-[calc(100%-3rem)] lg:w-[calc(100%-4rem)]">
-            {t(locale, "Sales data is temporarily unavailable for this store.")}
-          </p>
-        </section>
-      ) : (
-        <>
-          {salesState === 'content-with-availability-notice' ? (
+      <CampaignSections locale={locale}
+        initialTime={initialTime}
+        campaigns={publicCampaigns}
+        stores={campaignStores}
+        idPrefix={`store-${store.slug}`}
+        analyticsSurface="store_profile"
+        showStore={false}
+        emptyLiveMessage={t(locale, "No live official store campaigns right now.")}
+        emptyUpcomingMessage={t(locale, "No upcoming official store campaigns are currently announced.")}
+        campaignAvailability={{
+          scope: 'store',
+          selectedStoreSlug: store.slug,
+          availability: salesFeed.availability,
+          sourceUnavailable: salesFeed.sourceUnavailable,
+          unavailableContent: (
+            <section
+              data-store-sales-state="unavailable"
+              aria-live="polite"
+              className="border-t border-white/10"
+            >
+              <p className="mx-auto my-8 w-[calc(100%-2rem)] max-w-7xl rounded-lg border border-dashed border-amber-200/15 bg-amber-100/[0.035] px-5 py-5 text-sm leading-6 text-[#c8bda7] sm:w-[calc(100%-3rem)] lg:w-[calc(100%-4rem)]">
+                {t(locale, "Sales data is temporarily unavailable for this store.")}
+              </p>
+            </section>
+          ),
+          availabilityNotice: (
             <aside
               aria-label={t(locale, "Store sales data availability")}
               className="border-t border-amber-200/15 bg-amber-100/[0.035]"
@@ -98,18 +106,9 @@ export default async function StoreProfilePage({ params, locale = 'en' }: StoreP
                 {t(locale, "Sales data is temporarily unavailable for this store. Previously confirmed campaigns remain visible.")}
               </p>
             </aside>
-          ) : null}
-          <CampaignSections locale={locale}
-            campaigns={publicCampaigns}
-            stores={campaignStores}
-            idPrefix={`store-${store.slug}`}
-            analyticsSurface="store_profile"
-            showStore={false}
-            emptyLiveMessage={t(locale, "No live official store campaigns right now.")}
-            emptyUpcomingMessage={t(locale, "No upcoming official store campaigns are currently announced.")}
-          />
-        </>
-      )}
+          ),
+        }}
+      />
     </main>
   )
 }

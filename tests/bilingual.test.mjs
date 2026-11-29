@@ -210,7 +210,7 @@ test('rendered Home and profile links preserve the selected language', async () 
   const { StoreProfileHero } = await loadModule('components/store-profile-hero.tsx')
   const { StoreCard } = await loadModule('components/store-card.tsx')
   const home = renderToStaticMarkup(createElement(CampaignSections, {
-    locale: 'es', campaigns: [], stores: [], idPrefix: 'home', analyticsSurface: 'home',
+    initialTime: Date.parse('2026-11-29T04:00:00Z'), locale: 'es', campaigns: [], stores: [], idPrefix: 'home', analyticsSurface: 'home',
     homePreview: true, betweenSections: createElement(PlatformCard, { locale: 'es', platform: 'pc' })
   }))
   assert.match(home, /href="\/es\/sales"/)

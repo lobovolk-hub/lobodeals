@@ -129,8 +129,8 @@ test('store availability state keeps one notice and preserves confirmed campaign
       .length,
     2
   )
-  assert.match(page, /salesState === 'unavailable'[\s\S]*data-store-sales-state="unavailable"/)
-  assert.match(page, /content-with-availability-notice'[\s\S]*Previously confirmed campaigns remain visible/)
+  assert.match(page, /unavailableContent:[\s\S]*data-store-sales-state="unavailable"/)
+  assert.match(page, /availabilityNotice:[\s\S]*Previously confirmed campaigns remain visible/)
   assert.match(page, /<CampaignSections/)
   assert.match(page, /emptyLiveMessage=\{t\(locale, "No live official store campaigns right now\."\)\}/)
   assert.match(

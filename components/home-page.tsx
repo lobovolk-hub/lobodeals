@@ -9,6 +9,7 @@ import {
   projectPublicCampaigns,
 } from '@/lib/sales'
 import { getHomeSalesAvailability } from '@/lib/sales-availability'
+import { getSalesRenderTime } from '@/lib/sales-render-time'
 import { loadSalesFeed } from '@/lib/sales-source'
 import { stores, type Platform } from '@/lib/stores'
 const platforms = [
@@ -20,6 +21,7 @@ const platforms = [
 
 export default async function HomePage({ locale = 'en' }: { locale?: Locale }) {
   const salesFeed = await loadSalesFeed()
+  const initialTime = await getSalesRenderTime()
   const publicCampaigns = projectPublicCampaigns(salesFeed.campaigns)
   const campaignStores = projectCampaignStores(stores)
 
@@ -60,6 +62,7 @@ export default async function HomePage({ locale = 'en' }: { locale?: Locale }) {
     <main>
       <HomeIntro locale={locale} />
       <CampaignSections
+        initialTime={initialTime}
         locale={locale}
         campaigns={publicCampaigns}
         stores={campaignStores}

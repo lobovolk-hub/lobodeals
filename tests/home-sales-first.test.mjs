@@ -72,7 +72,7 @@ test('Home availability distinguishes complete reads, partial store errors and t
 
 function markup(locale, homePreview, campaigns, homeAvailability = 'available') {
   const sections = renderToStaticMarkup(createElement(CampaignSections, {
-    campaigns, stores, locale, homePreview, idPrefix: homePreview ? 'home' : 'sales',
+    initialTime: Date.parse('2026-11-29T04:00:00Z'), campaigns, stores, locale, homePreview, idPrefix: homePreview ? 'home' : 'sales',
     analyticsSurface: homePreview ? 'home' : 'sales', homeAvailability,
     betweenSections: homePreview ? createElement('section', { id: 'platforms' }) : undefined,
   }))

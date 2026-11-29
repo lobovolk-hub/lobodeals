@@ -9,12 +9,11 @@ import type {
   CampaignStore,
   PublicOfficialCampaign,
 } from '@/lib/sales'
-import {
-  getSalesSelectionState,
-  type SalesAvailability,
-} from '@/lib/sales-availability'
+import type { SalesAvailability } from '@/lib/sales-availability'
+
 type SalesBrowserProps = {
   locale?: Locale
+  initialTime: number
   campaigns: readonly PublicOfficialCampaign[]
   stores: readonly CampaignStore[]
   availability: readonly SalesAvailability[]
@@ -22,6 +21,7 @@ type SalesBrowserProps = {
 }
 
 export function SalesBrowser({ locale = 'en',
+  initialTime,
   campaigns,
   stores,
   availability,
@@ -33,12 +33,24 @@ export function SalesBrowser({ locale = 'en',
       ? campaigns
       : campaigns.filter((campaign) => campaign.storeSlug === storeSlug)
   const selectedStoreSlug = storeSlug === 'all' ? null : storeSlug
-  const selectionState = getSalesSelectionState({
-    selectedStoreSlug,
-    campaignCount: visibleCampaigns.length,
-    availability,
-    sourceUnavailable,
-  })
+
+  function selectionMessage(state: 'unavailable' | 'empty') {
+    return (
+      <section
+        aria-live="polite"
+        className="border-t border-white/10"
+        data-sales-selection-state={state}
+      >
+        <p className="mx-auto my-8 w-[calc(100%-2rem)] max-w-7xl rounded-lg border border-dashed border-white/15 bg-[#171717] px-5 py-5 text-sm leading-6 text-[#9b9a98] sm:w-[calc(100%-3rem)] lg:w-[calc(100%-4rem)]">
+          {state === 'unavailable'
+            ? selectedStoreSlug === null
+              ? t(locale, "Sales data is temporarily unavailable.")
+              : t(locale, "Sales data is temporarily unavailable for this store.")
+            : t(locale, "No current or upcoming official campaigns detected.")}
+        </p>
+      </section>
+    )
+  }
 
   return (
     <>
@@ -75,40 +87,32 @@ export function SalesBrowser({ locale = 'en',
         </div>
       </header>
 
-      {selectionState === 'content-with-availability-notice' ? (
-        <aside
-          aria-label={t(locale, "Store sales data availability")}
-          className="border-b border-amber-200/15 bg-amber-100/[0.035]"
-        >
-          <p className="mx-auto w-full max-w-7xl px-4 py-3 text-sm text-[#c8bda7] sm:px-6 lg:px-8">
-            {t(locale, "Current source availability is temporarily unavailable for this store. Previously confirmed campaigns remain visible.")}
-          </p>
-        </aside>
-      ) : null}
-
-      {selectionState === 'unavailable' || selectionState === 'empty' ? (
-        <section
-          aria-live="polite"
-          className="border-t border-white/10"
-          data-sales-selection-state={selectionState}
-        >
-          <p className="mx-auto my-8 w-[calc(100%-2rem)] max-w-7xl rounded-lg border border-dashed border-white/15 bg-[#171717] px-5 py-5 text-sm leading-6 text-[#9b9a98] sm:w-[calc(100%-3rem)] lg:w-[calc(100%-4rem)]">
-            {selectionState === 'unavailable'
-              ? selectedStoreSlug === null
-                ? t(locale, "Sales data is temporarily unavailable.")
-                : t(locale, "Sales data is temporarily unavailable for this store.")
-              : t(locale, "No current or upcoming official campaigns detected.")}
-          </p>
-        </section>
-      ) : (
-        <CampaignSections locale={locale}
-          campaigns={visibleCampaigns}
-          stores={stores}
-          idPrefix="sales"
-          analyticsSurface="sales"
-          showStore
-        />
-      )}
+      <CampaignSections locale={locale}
+        initialTime={initialTime}
+        campaigns={visibleCampaigns}
+        stores={stores}
+        idPrefix="sales"
+        analyticsSurface="sales"
+        showStore
+        campaignAvailability={{
+          scope: 'store',
+          selectedStoreSlug,
+          availability,
+          sourceUnavailable,
+          unavailableContent: selectionMessage('unavailable'),
+          emptyContent: selectionMessage('empty'),
+          availabilityNotice: (
+            <aside
+              aria-label={t(locale, "Store sales data availability")}
+              className="border-b border-amber-200/15 bg-amber-100/[0.035]"
+            >
+              <p className="mx-auto w-full max-w-7xl px-4 py-3 text-sm text-[#c8bda7] sm:px-6 lg:px-8">
+                {t(locale, "Current source availability is temporarily unavailable for this store. Previously confirmed campaigns remain visible.")}
+              </p>
+            </aside>
+          ),
+        }}
+      />
     </>
   )
 }

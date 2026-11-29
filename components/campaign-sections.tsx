@@ -10,7 +10,12 @@ import { CampaignCard } from '@/components/campaign-card'
 import type { AnalyticsSurface } from '@/lib/analytics'
 import { UpcomingCampaignList } from '@/components/upcoming-campaign-list'
 import { selectHomeCampaigns } from '@/lib/home-campaign-selection'
-import type { HomeSalesAvailability } from '@/lib/sales-availability'
+import {
+  getPlatformSalesState,
+  getSalesSelectionState,
+  type HomeSalesAvailability,
+  type SalesAvailability,
+} from '@/lib/sales-availability'
 import {
   getNextExactBoundary,
   groupPublicCampaigns,
@@ -20,7 +25,19 @@ import type {
   PublicOfficialCampaign,
 } from '@/lib/sales'
 
+type CampaignAvailability = {
+  availability: readonly SalesAvailability[]
+  sourceUnavailable: boolean
+  unavailableContent: ReactNode
+  availabilityNotice: ReactNode
+} & (
+  | { scope: 'platform' }
+  | { scope: 'store'; selectedStoreSlug: string | null; emptyContent?: ReactNode }
+)
+
 type CampaignSectionsProps = {
+  initialTime: number
+  campaignAvailability?: CampaignAvailability
   locale?: Locale
   campaigns: readonly PublicOfficialCampaign[]
   stores: readonly CampaignStore[]
@@ -40,6 +57,8 @@ const BOUNDARY_SETTLE_DELAY = 50
 
 export function CampaignSections({
   locale = 'en',
+  initialTime,
+  campaignAvailability,
   campaigns,
   stores,
   idPrefix,
@@ -52,13 +71,15 @@ export function CampaignSections({
   emptyLiveMessage = t(locale, 'No live official store campaigns are available in the current Sales feed.'),
   emptyUpcomingMessage = t(locale, 'No upcoming official store campaigns are available in the current Sales feed.'),
 }: CampaignSectionsProps) {
-  const [currentTime, setCurrentTime] = useState<number | null>(null)
+  // SSR and hydration start from the same request time. A newer RSC payload
+  // can also advance the clock when React preserves this component.
+  const [currentTime, setCurrentTime] = useState(initialTime)
 
   useEffect(() => {
     let boundaryUpdate: number | undefined
 
     const updateCurrentTime = () => {
-      const now = Date.now()
+      const now = Math.max(initialTime, Date.now())
       setCurrentTime(now)
 
       const nextBoundary = getNextExactBoundary(campaigns, now)
@@ -79,18 +100,40 @@ export function CampaignSections({
       window.clearTimeout(initialUpdate)
       if (boundaryUpdate !== undefined) window.clearTimeout(boundaryUpdate)
     }
-  }, [campaigns])
+  }, [campaigns, initialTime])
 
   const grouped = groupPublicCampaigns(
     campaigns,
     stores,
-    currentTime === null ? undefined : new Date(currentTime)
+    new Date(Math.max(initialTime, currentTime))
   )
+  const campaignCount = grouped.live.length + grouped.upcoming.length
+  let availabilityNotice: ReactNode = null
+
+  if (campaignAvailability) {
+    const { availability, sourceUnavailable } = campaignAvailability
+    const state = campaignAvailability.scope === 'platform'
+      ? getPlatformSalesState({
+          storeSlugs: stores.map((store) => store.slug), campaignCount, availability, sourceUnavailable,
+        })
+      : getSalesSelectionState({
+          selectedStoreSlug: campaignAvailability.selectedStoreSlug, campaignCount, availability, sourceUnavailable,
+        })
+    if (state === 'unavailable') return campaignAvailability.unavailableContent
+    if (state === 'empty' && campaignAvailability.scope === 'store' && campaignAvailability.emptyContent) {
+      return campaignAvailability.emptyContent
+    }
+    if (state === 'content-with-availability-notice') {
+      availabilityNotice = campaignAvailability.availabilityNotice
+    }
+  }
+
   const groups = homePreview ? selectHomeCampaigns(grouped) : grouped
   const unavailable = dataUnavailable || homeAvailability !== 'available'
 
   return (
     <>
+      {availabilityNotice}
       {dataUnavailable && !homePreview ? (
         <aside
           aria-label={t(locale, "Sales data availability")}

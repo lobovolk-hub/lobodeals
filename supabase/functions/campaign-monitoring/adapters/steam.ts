@@ -495,60 +495,43 @@ function steamCommunityAnnouncementUrl(
 
 function steamNewsMatchesUpcoming(
   item: SteamNewsItem,
-  entry: DetectedCampaign
+  entry: DetectedCampaign,
+  now: Date
 ): boolean {
-  if (item.feedname !== 'steam_community_blog') {
+  if (item.feedname !== 'steam_community_blog' || entry.starts?.precision !== 'date') return false
+  if (!steamCommunityAnnouncementUrl(item.url) || typeof item.title !== 'string') return false
+
+  const publishedAt = new Date(Number(item.date) * 1_000)
+  if (!(publishedAt.getTime() > 0) || publishedAt.getTime() > now.getTime()) return false
+
+  // The announcement must be about this edition and published during its
+  // announced Pacific calendar window. The publication is never a start time.
+  const publishedDay = steamCalendarDay({ precision: 'datetime', value: publishedAt.toISOString() })
+  if (publishedDay < entry.starts.value || (entry.ends && publishedDay > steamCalendarDay(entry.ends))) {
     return false
   }
 
-  if (entry.starts?.precision !== 'date') {
-    return false
-  }
-
-  if (!steamCommunityAnnouncementUrl(item.url)) {
-    return false
-  }
-
-  const published = Number(item.date)
-
-  if (
-    !Number.isFinite(published) ||
-    published <= 0
-  ) {
-    return false
-  }
-
-  const startYear =
-    Number(entry.starts.value.slice(0, 4))
-
-  const publishedYear =
-    new Date(published * 1_000).getUTCFullYear()
-
-  if (publishedYear !== startYear) {
-    return false
-  }
-
-  const text = normalizeSteamNewsText(
-    `${typeof item.title === 'string'
-      ? item.title
-      : ''} ${
-      typeof item.contents === 'string'
-        ? item.contents
-        : ''
-    }`
-  )
-
-  if (!steamNewsReportsLive(text)) {
-    return false
-  }
+  const title = normalizeSteamNewsText(item.title)
+  const edition = seasonalYear(entry)
+  if (edition && !matchesSeasonalEdition(title, edition)) return false
 
   const needle = comparableName(entry.name)
-  const haystack = comparableName(text)
+  const subject = comparableName(title)
+  if (needle.length < 6 || !(' ' + subject + ' ').includes(' ' + needle + ' ')) return false
 
-  return (
-    needle.length >= 6 &&
-    ` ${haystack} `.includes(` ${needle} `)
+  const content = normalizeSteamNewsText(item.contents)
+  // An unrelated "from now" earlier in the article does not confirm the sale.
+  const directlyReportsLive = new RegExp(
+    '(?:^| )' + needle + ' (?:is here|is on now|is live now|has begun|has started)(?: |$)' +
+    '|(?:^| )join us now for ' + needle + '(?: |$)'
   )
+  if (directlyReportsLive.test(subject) || directlyReportsLive.test(comparableName(content))) return true
+
+  // A campaign headline such as "Now simmering: Cooking Fest" can use a
+  // generic label in its invitation. Require its published end to agree.
+  const exactEnd = steamNewsExactEnd(content, entry.starts)
+  return subject.startsWith('now ') && subject.endsWith(' ' + needle) &&
+    steamNewsReportsLive(content) && Boolean(exactEnd && compatibleSteamBoundary(exactEnd, entry.ends))
 }
 
 async function discoverSteamNewsCampaigns(
@@ -585,7 +568,7 @@ async function discoverSteamNewsCampaigns(
 
   for (const entry of upcoming) {
     const item = items.find((candidate) =>
-      steamNewsMatchesUpcoming(candidate, entry)
+      steamNewsMatchesUpcoming(candidate, entry, now)
     )
 
     if (!item) continue
@@ -606,8 +589,10 @@ async function discoverSteamNewsCampaigns(
       }`
     )
 
-    const ends =
-      steamNewsExactEnd(text, entry.starts)
+    const exactEnd = steamNewsExactEnd(text, entry.starts)
+    const ends = exactEnd && (!entry.ends || compatibleSteamBoundary(exactEnd, entry.ends))
+      ? exactEnd
+      : entry.ends
 
     campaigns.push(
       campaign({
@@ -621,7 +606,7 @@ async function discoverSteamNewsCampaigns(
         ),
         lifecycleBasis: 'official-source',
         starts: entry.starts,
-        ends: ends ?? entry.ends,
+        ends,
         officialUrl,
         sourceUrl: NEWS_API_URL,
       })

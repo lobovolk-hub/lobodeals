@@ -22,12 +22,12 @@ function page(name, description = '', start = known.startsAt, end = known.endsAt
   <div data-partnereventstore='${JSON.stringify([{ event_name: name,
     rtime32_start_time: Date.parse(start) / 1000, rtime32_end_time: Date.parse(end) / 1000 }])}'></div>`
 }
-async function fixture({ title = known.name,
+async function fixture({ now: referenceTime = now, title = known.name,
   description = 'Steam Next Fest is a week-long celebration featuring hundreds of FREE playable demos.',
   html = calendarHtml, knownCampaigns = [known], news = [], sale = true, landing = nextfest,
   landingHtml } = {}) {
   const calls = []
-  const result = await runSteamAdapter({ now, knownCampaigns, fetch: async input => {
+  const result = await runSteamAdapter({ now: referenceTime, knownCampaigns, fetch: async input => {
     const url = String(input); calls.push(url)
     if (url === calendar) return new Response(html)
     if (url === home) return new Response(sale ? `<a href="${landing}">${title}</a>` : '<main>Steam</main>')
@@ -106,6 +106,67 @@ test('Steam Upcoming ignores general Store links and third-party announcements w
 
 test('Steam commercial detection is deterministic across repeated calls', async () => {
   assert.deepEqual((await fixture()).result, (await fixture()).result)
+})
+
+test('Steam retains the seasonal date when a different announcement only mentions the sale', async () => {
+  const news = {
+    title: 'Nominations are open for the 2026 Steam Awards!',
+    contents: 'From now through November 30th at 10 a.m. Pacific, nominate games. Voting opens during the Steam Winter Sale on December 17th.',
+    feedname: 'steam_community_blog',
+    date: Date.parse('2026-11-23T18:13:45Z') / 1000,
+    url: 'https://steamcommunity.com/ogg/593110/announcements/detail/685271070563893998',
+  }
+  const at = new Date('2026-11-28T05:00:00Z')
+  const { result } = await fixture({ sale: false, knownCampaigns: [], news: [news], now: at })
+  const winter = result.campaigns.find(entry => entry.sourceUid === 'steamworks-winter-sale-2026')
+  assert.equal(winter.state, 'upcoming')
+  assert.equal(winter.officialUrl, calendar)
+  const row = campaignBaseRow(winter, 'winter-key', at.toISOString(), {
+    campaignKey: 'winter-key', sourceUid: winter.sourceUid, name: winter.name, state: 'live',
+    officialUrl: news.url, sourceUrl: news.url,
+    startsOn: '2026-12-17', endsAt: '2027-11-30T18:00:00Z',
+  })
+  assert.equal(row.campaign_key, 'winter-key')
+  assert.equal(row.state, 'upcoming')
+  assert.equal(row.ends_on, '2027-01-04')
+  assert.equal(row.ends_at, null)
+})
+
+test('Steam News respects edition, cross-year windows and conflicting or incomplete timing', async () => {
+  for (const [variant, state, end] of [
+    ['valid', 'live', { precision: 'datetime', value: '2027-01-04T10:00:00-08:00' }],
+    ['early', 'upcoming', { precision: 'date', value: '2027-01-04' }],
+    ['future-publication', 'upcoming', { precision: 'date', value: '2027-01-04' }],
+    ['wrong-edition', 'upcoming', { precision: 'date', value: '2027-01-04' }],
+    ['wrong-end', 'live', { precision: 'date', value: '2027-01-04' }],
+    ['no-zone', 'live', { precision: 'date', value: '2027-01-04' }],
+    ['http-error', 'upcoming', { precision: 'date', value: '2027-01-04' }],
+  ]) {
+    const result = await runSteamAdapter({
+      now: new Date('2027-01-02T12:00:00Z'),
+      fetch: async input => {
+        const url = String(input)
+        if (url === calendar) return new Response(calendarHtml)
+        if (!url.includes('api.steampowered.com')) return new Response('<main>Steam</main>')
+        if (variant === 'http-error') return new Response('', { status: 503 })
+        return Response.json({ appnews: { newsitems: [{
+          title: 'Steam Winter Sale ' + (variant === 'wrong-edition' ? '2025' : '2026') + ' is here!',
+          contents: 'Steam Winter Sale is on now through ' +
+            (variant === 'wrong-end' ? 'November 30th' : 'January 4th') +
+            (variant === 'no-zone' ? '.' : ' at 10 a.m. Pacific.'),
+          feedname: 'steam_community_blog',
+          date: Date.parse(variant === 'early' ? '2026-12-16T17:00:00Z'
+            : variant === 'future-publication' ? '2027-01-03T18:00:00Z'
+            : '2027-01-01T18:00:00Z') / 1000,
+          url: 'https://steamcommunity.com/ogg/593110/announcements/detail/12345',
+        }] } })
+      },
+    })
+    const winter = result.campaigns.find(entry => entry.sourceUid === 'steamworks-winter-sale-2026')
+    assert.equal(winter.state, state, variant)
+    assert.deepEqual(winter.starts, { precision: 'date', value: '2026-12-17' })
+    assert.deepEqual(winter.ends, end, variant)
+  }
 })
 
 test('v42 monitor propagates Steam exclusion diagnostics while preserving the historical row', async () => {

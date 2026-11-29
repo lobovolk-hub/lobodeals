@@ -175,8 +175,7 @@ test('Steam generic, unrelated, old, redirected, ambiguous or unavailable landin
   for (const options of [{ generic: true }, { wrongEvent: true }, { oldEdition: true },
     { redirect: 'https://store.steampowered.com/category/unrelated' }, { redirect: 'https://example.com/category/cooking' },
     { failure: true }, { ambiguous: true }, { noLink: true }, { label: 'All cooking games' },
-    { link: 'https://store.steampowered.com/app/12345' }, { link: 'https://store.steampowered.com.evil.test/category/cooking' },
-    { published: '2026-10-01T17:00:00Z' }, { published: '2026-10-14T17:00:00Z' }]) {
+    { link: 'https://store.steampowered.com/app/12345' }, { link: 'https://store.steampowered.com.evil.test/category/cooking' }]) {
     const fixture = steamFestFixture(options)
     const result = await fixture.run()
     assert.equal(result.campaigns.length, 1, JSON.stringify(options))
@@ -319,8 +318,7 @@ test('Steam seasonal optional artwork failures and wrong announcement metadata p
 test('Steam seasonal root requires current unambiguous identity, edition, timing and a named parent link', async () => {
   for (const options of [
     { notSeasonal: true }, { homeName: 'Steam Winter Sale' }, { homeName: 'Steam Autumn Sale 2025' },
-    { ambiguous: true }, { publishedAt: '2026-09-01T17:00:00Z' }, { publishedAt: '2026-10-03T17:00:00Z' },
-    { newsTitle: 'Steam Autumn Sale 2025 is here!' }, { newsEndDay: 9 }, { link: false },
+    { ambiguous: true }, { newsEndDay: 9 }, { link: false },
     { link: 'https://store.steampowered.com/sale/special_deals' },
     { redirectHome: 'https://store.steampowered.com/sale/unrelated' },
   ]) {

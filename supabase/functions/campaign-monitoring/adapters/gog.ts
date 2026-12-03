@@ -1,5 +1,9 @@
 import { normalizedGogUrl, campaignIdentityUrl, gogCampaignExplicitlyEnded, gogPromoPageEvidence } from '../_shared/gog-page.ts'
+import { calendarDateIsPast } from '../_shared/calendar-date.ts'
 import { assessGogPublication, type GogDiscovery } from '../_shared/gog-publication.ts'
+import {
+  findGogHomePromotions, findGogPressroomAnnouncements, GOG_PRESSROOM_FEED, verifiesGogPromotionHero,
+} from '../_shared/gog-pressroom.ts'
 export { campaignIdentityUrl, gogCampaignExplicitlyEnded, gogPromoPageEvidence } from '../_shared/gog-page.ts'
 import {
   campaign,
@@ -42,6 +46,7 @@ type CampaignCandidate = Readonly<{
   label: string
   sourceUrl: string
   articleHtml?: string
+  announcement?: ReturnType<typeof findGogPressroomAnnouncements>[number]
   promotionName?: string
   artworkUrl?: string
 }>
@@ -509,16 +514,24 @@ async function verifyCandidates(
         rejectedIdentities.add(campaignIdentityUrl(candidate.officialUrl)!.toLowerCase())
         return null
       }
-      const page = await fetchCandidatePage(fetcher, candidate.officialUrl, pages)
+      const announcedEnd = candidate.announcement?.ends
+      if (announcedEnd?.precision === 'date' && calendarDateIsPast(announcedEnd.value, now)) return null
+      const destination = candidate.announcement
+        ? new URL('/en' + new URL(candidate.officialUrl).pathname, candidate.officialUrl).href
+        : candidate.officialUrl
+      const page = await fetchCandidatePage(fetcher, destination, pages)
       if (!page) {
         // Even a structured tab still needs its own successful landing under
         // the current contract. Omit it, never fabricate it from the tab alone.
         return rejectIdentity('SOURCE_UNAVAILABLE')
       }
       const identityUrl = campaignIdentityUrl(page.url || candidate.officialUrl)
-      if (!identityUrl || !isCampaignPageUrl(identityUrl) ||
+      if (!identityUrl || (!candidate.announcement && !isCampaignPageUrl(identityUrl)) ||
           identityUrl.toLowerCase() !== campaignIdentityUrl(candidate.officialUrl)!.toLowerCase()) return rejectIdentity(`INCOMPATIBLE_IDENTITY; final=${page.url}`)
 
+      if (candidate.announcement && !verifiesGogPromotionHero(page.text, candidate.announcement.name)) {
+        return rejectIdentity('UNVERIFIED_CAMPAIGN_HERO')
+      }
       if (gogPromoPageEvidence(page, candidate.officialUrl, candidate.promotionName ?? candidate.label).kind === 'generic') return null
 
       // An article title can name this campaign only when it links one identity.
@@ -526,7 +539,7 @@ async function verifyCandidates(
       const articleIdentities = new Set(articleLinks.map(link => campaignIdentityUrl(link.href)))
       const namingArticle = articleIdentities.size === 1 && articleIdentities.has(identityUrl)
         ? candidate.articleHtml : undefined
-      const name = candidate.promotionName ?? campaignName(page.text, candidate.label, namingArticle)
+      const name = candidate.announcement?.name ?? candidate.promotionName ?? campaignName(page.text, candidate.label, namingArticle)
       const pageRecognized =
         /<h[1-3]\b[^>]*>/i.test(page.text) ||
         /<script\b[^>]*id=["']gogcom-store-state["'][^>]*>/i.test(page.text) ||
@@ -539,7 +552,7 @@ async function verifyCandidates(
         ? articlePublicationDate(candidate.articleHtml)
         : null
       const ends =
-        (candidate.articleHtml
+        candidate.announcement?.ends ?? (candidate.articleHtml
           ? exactSaleEnd(candidate.articleHtml)
           : undefined) ?? exactSaleEnd(page.text, publication)
 
@@ -575,11 +588,12 @@ async function verifyCandidates(
           knownSourceUids.get(identityUrl.toLowerCase()) ?? identityUrl,
         name,
         storeSlug: 'gog',
-        state: expireAtExactEnd('live', ends, now),
-        lifecycleBasis: 'official-source',
+        state: candidate.announcement?.state ?? expireAtExactEnd('live', ends, now),
+        lifecycleBasis: candidate.announcement?.lifecycleBasis ?? 'official-source',
+        ...(candidate.announcement?.starts ? { starts: candidate.announcement.starts } : {}),
         ends,
         officialUrl: identityUrl,
-        sourceUrl: candidate.promotionName || name === candidate.label ||
+        sourceUrl: candidate.announcement || candidate.promotionName || name === candidate.label ||
           (namingArticle && name === extractMeta(namingArticle, 'og:title'))
           ? candidate.sourceUrl : identityUrl,
         artworkUrl,
@@ -793,20 +807,42 @@ export const runGogAdapter: StoreAdapter = async ({
       sourceUrl: HOME_URL,
     })
   )
-  const { candidates: newsCandidates, failedArticleIdentities } = await discoverNewsCandidates(fetch, feedXml, pages)
+  const featuredPromotions = findGogHomePromotions(homeHtml, HOME_URL)
+  const [news, pressroom] = await Promise.all([
+    discoverNewsCandidates(fetch, feedXml, pages),
+    featuredPromotions.length ? fetchCandidatePage(fetch, GOG_PRESSROOM_FEED, pages) : null,
+  ])
+  const { candidates: newsCandidates, failedArticleIdentities } = news
+  const announcements = pressroom && campaignIdentityUrl(pressroom.url) === campaignIdentityUrl(GOG_PRESSROOM_FEED)
+    ? findGogPressroomAnnouncements(pressroom.text, featuredPromotions, now) : []
+  const pressroomCandidates = announcements.map((announcement): CampaignCandidate => ({
+    officialUrl: announcement.officialUrl,
+    label: announcement.name,
+    sourceUrl: announcement.sourceUrl,
+    announcement,
+  }))
+  const unresolvedPromotions = featuredPromotions.filter(promotion =>
+    !announcements.some(announcement => announcement.officialUrl === promotion.officialUrl))
   const { campaigns: detected, rejectedIdentities, diagnostics: candidateDiagnostics } = await verifyCandidates(
     now,
     fetch,
-    [...currentCandidates, ...homeCandidates, ...newsCandidates],
+    [...currentCandidates, ...homeCandidates, ...newsCandidates, ...pressroomCandidates],
     knownCampaigns,
-    failedArticleIdentities.size > 0,
+    failedArticleIdentities.size > 0 || unresolvedPromotions.length > 0,
     pages
   )
-  const diagnostics = [...candidateDiagnostics]
+  const diagnostics: AdapterDiagnostic[] = [...candidateDiagnostics,
+    ...unresolvedPromotions.map(promotion => ({
+      code: 'GOG_CAMPAIGN_UNVERIFIED',
+      sourceUrl: promotion.officialUrl,
+      reason: 'OFFICIAL_ANNOUNCEMENT_UNVERIFIED',
+    })),
+  ]
   // Rejection is not END evidence. Do not reinterpret the same unresolved
   // landing through auxiliary enrichment or known-campaign retirement.
   const verifiableKnown = knownCampaigns.filter(known =>
     !failedArticleIdentities.has(campaignIdentityUrl(known.sourceUrl)?.toLowerCase() ?? '') &&
+    !unresolvedPromotions.some(promotion => promotion.officialUrl === campaignIdentityUrl(known.officialUrl)) &&
     ![known.sourceUid, known.officialUrl].some(value => {
       const identity = campaignIdentityUrl(value)
       return identity !== null && rejectedIdentities.has(identity.toLowerCase())
@@ -846,11 +882,14 @@ export const runGogAdapter: StoreAdapter = async ({
   const gogPublication = await Promise.all([...identities.values()].map(async known => {
     const identity = campaignIdentityUrl(known.officialUrl)
     const matches = (candidate: CampaignCandidate) => campaignIdentityUrl(candidate.officialUrl) === identity
-    const discovery: GogDiscovery = currentCandidates.some(matches) ? 'tab' : homeCandidates.some(matches) ? 'home' :
+    const unresolved = unresolvedPromotions.some(promotion => promotion.officialUrl === identity)
+    const discovery: GogDiscovery = unresolved ? 'unavailable' : currentCandidates.some(matches) ? 'tab' :
+      homeCandidates.some(matches) || pressroomCandidates.some(matches) ? 'home' :
       newsCandidates.some(matches) || (currentEvidence.campaigns.some(entry => entry.sourceUid === known.sourceUid) &&
         isNewsArticleUrl(known.sourceUrl)) ? 'news' : 'not-observed'
     const failedArticle = failedArticleIdentities.has(campaignIdentityUrl(known.sourceUrl)?.toLowerCase() ?? '')
-    const page = failedArticle && discovery === 'not-observed' ? null : await fetchCandidatePage(fetch, known.officialUrl, pages)
+    const page = unresolved || (failedArticle && discovery === 'not-observed')
+      ? null : await fetchCandidatePage(fetch, known.officialUrl, pages)
     const check = assessGogPublication({ known, discovery, page })
     // Eligibility cannot bypass commercial admission or resurrect rejected names.
     return check.action === 'publish' && !currentEvidence.campaigns.some(entry => entry.sourceUid === known.sourceUid)
@@ -868,7 +907,7 @@ export const runGogAdapter: StoreAdapter = async ({
   return {
     storeSlug: 'gog',
     sourceUrl: HOME_URL,
-    sourceUrls: [HOME_URL, NEWS_FEED_URL, CURRENT_PROMOTIONS_URL],
+    sourceUrls: [HOME_URL, NEWS_FEED_URL, CURRENT_PROMOTIONS_URL, ...(featuredPromotions.length ? [GOG_PRESSROOM_FEED] : [])],
     coverage: 'partial',
     ...(diagnostics.length || failedArticleIdentities.size ? { diagnostics: [
       ...diagnostics,

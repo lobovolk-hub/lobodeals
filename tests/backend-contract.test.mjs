@@ -159,7 +159,7 @@ test('dedicated monitor token uses a one-way verifier and is not an admin creden
   assert.doesNotMatch(configuredBranch, /SUPABASE_SERVICE_ROLE_KEY/)
 })
 
-test('public availability exposes only canonical slug and coarse availability', () => {
+test('public availability adds coverage without changing the canonical slug or legacy status', () => {
   const availability = toPublicAvailability(approvedSlugs, [
     { store_slug: 'steam', status: 'healthy' },
     { store_slug: 'epic-games-store', status: 'blocked' },
@@ -169,7 +169,7 @@ test('public availability exposes only canonical slug and coarse availability', 
   assert.equal(availability.length, 10)
   assert.deepEqual(availability.find((row) => row.store_slug === 'steam'), {
     store_slug: 'steam',
-    availability: 'available',
+    availability: 'available', coverage: 'partial',
   })
   assert.equal(
     availability.find((row) => row.store_slug === 'epic-games-store')
@@ -181,9 +181,10 @@ test('public availability exposes only canonical slug and coarse availability', 
       ?.availability,
     'temporarily_unavailable'
   )
+  assert.equal(availability.find(row => row.store_slug === 'ea-app').coverage, null)
   assert.deepEqual(
     Object.keys(availability[0]).sort(),
-    ['availability', 'store_slug']
+    ['availability', 'coverage', 'store_slug']
   )
 })
 

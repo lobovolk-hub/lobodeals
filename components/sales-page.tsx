@@ -1,5 +1,6 @@
 
 import type { Locale } from '@/lib/locale'
+import { PcStoreProfiles } from '@/components/pc-store-profiles'
 import { SalesBrowser } from '@/components/sales-browser'
 import {
   projectCampaignStores,
@@ -26,6 +27,7 @@ export default async function SalesPage({ locale = 'en' }: { locale?: Locale }) 
         availability={salesFeed.availability}
         sourceUnavailable={salesFeed.sourceUnavailable}
       />
+      <PcStoreProfiles locale={locale} />
     </main>
   )
 }

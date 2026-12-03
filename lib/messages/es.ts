@@ -34,6 +34,7 @@ export const es = {
   "Ends today": "Finaliza hoy",
   "Ends tomorrow": "Finaliza mañana",
   "Epic Games’ official digital PC store for games and add-on content.": "La tienda digital oficial de Epic Games para PC, con juegos y contenido adicional.",
+  "PC store profiles": "Perfiles de tiendas de PC",
   "Explore by Platform": "Explora por plataforma",
   "Explore platforms": "Explorar plataformas",
   "Explore {value0} sales and store directory": "Explorar ofertas y directorio de tiendas de {value0}",

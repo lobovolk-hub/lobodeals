@@ -1,5 +1,6 @@
 
 import type { Locale } from '@/lib/locale'
+import { PcStoreProfiles } from '@/components/pc-store-profiles'
 import { t } from '@/lib/i18n'
 import { CampaignSections } from '@/components/campaign-sections'
 import { HomeIntro } from '@/components/home-intro'
@@ -55,6 +56,7 @@ export default async function HomePage({ locale = 'en' }: { locale?: Locale }) {
           ))}
         </ul>
       </nav>
+      <PcStoreProfiles locale={locale} />
     </section>
   )
 

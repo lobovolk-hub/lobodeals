@@ -32,6 +32,7 @@ export const en = {
   "Ends today": "Ends today",
   "Ends tomorrow": "Ends tomorrow",
   "Epic Games’ official digital PC store for games and add-on content.": "Epic Games’ official digital PC store for games and add-on content.",
+  "PC store profiles": "PC store profiles",
   "Explore by Platform": "Explore by Platform",
   "Explore platforms": "Explore platforms",
   "Explore {value0} sales and store directory": "Explore {value0} sales and store directory",

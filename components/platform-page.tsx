@@ -81,32 +81,8 @@ export async function PlatformPage({ locale = 'en',  platform, name }: PlatformP
         analyticsSurface="platform"
         showStore={platformStores.length > 1}
         campaignAvailability={{
-          scope: 'platform',
           availability: salesFeed.availability,
           sourceUnavailable: salesFeed.sourceUnavailable,
-          unavailableContent: (
-            <section
-              aria-live="polite"
-              data-platform-availability-state="unavailable"
-              className="border-t border-white/10"
-            >
-              <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-                <p className="rounded-lg border border-dashed border-white/15 bg-[#171717] px-5 py-5 text-sm leading-6 text-[#9b9a98]">
-                  {t(locale, "Current sale campaign availability cannot be confirmed right now.")}
-                </p>
-              </div>
-            </section>
-          ),
-          availabilityNotice: (
-            <aside
-              aria-label={t(locale, "Platform sales data availability")}
-              className="border-t border-amber-200/15 bg-amber-100/[0.035]"
-            >
-              <p className="mx-auto w-full max-w-7xl px-4 py-3 text-sm text-[#c8bda7] sm:px-6 lg:px-8">
-                {t(locale, "Some current campaign availability cannot be refreshed right now. Previously confirmed campaigns remain visible.")}
-              </p>
-            </aside>
-          ),
         }}
       />
     </main>

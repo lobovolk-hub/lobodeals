@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { loadModule } from './helpers/load-module.mjs'
 
 const { selectHomeCampaigns } = await loadModule('lib/home-campaign-selection.ts')
-const { getHomeSalesAvailability } = await loadModule('lib/sales-availability.ts')
+const { getSalesAvailability } = await loadModule('lib/sales-availability.ts')
 const { groupPublicCampaigns } = await loadModule('lib/public-sales-runtime.ts')
 const { CampaignSections } = await loadModule('components/campaign-sections.tsx')
 const { HomeIntro } = await loadModule('components/home-intro.tsx')
@@ -61,19 +61,22 @@ test('Home preview follows runtime order, tie breakers and exact start and end t
 
 test('Home availability distinguishes complete reads, partial store errors and total failure', () => {
   const slugs = ['steam', 'ea-app']
-  const steam = { storeSlug: 'steam', availability: 'available' }
+  const steam = { storeSlug: 'steam', availability: 'available', coverage: 'authoritative-complete-current-set' }
   const ea = { storeSlug: 'ea-app', availability: 'temporarily_unavailable' }
-  assert.equal(getHomeSalesAvailability([steam, { ...ea, availability: 'available' }], slugs, false), 'available')
-  assert.equal(getHomeSalesAvailability([steam, ea], slugs, false), 'partial')
-  assert.equal(getHomeSalesAvailability([steam], slugs, false), 'partial')
-  assert.equal(getHomeSalesAvailability([steam, ea], slugs, true), 'unavailable')
-  assert.equal(getHomeSalesAvailability([ea], slugs, false), 'unavailable')
+  assert.equal(getSalesAvailability([steam, { ...steam, storeSlug: 'ea-app' }], slugs, false, true).incomplete, false)
+  assert.equal(getSalesAvailability([steam, ea], slugs, false, true).globalUnavailable, false)
+  assert.equal(getSalesAvailability([steam], slugs, false, true).incomplete, true)
+  assert.equal(getSalesAvailability([steam, ea], slugs, true, true).globalUnavailable, true)
+  assert.equal(getSalesAvailability([{ ...ea, storeSlug: 'steam' }, ea], slugs, false, true).globalUnavailable, true)
 })
 
 function markup(locale, homePreview, campaigns, homeAvailability = 'available') {
   const sections = renderToStaticMarkup(createElement(CampaignSections, {
     initialTime: Date.parse('2026-11-29T04:00:00Z'), campaigns, stores, locale, homePreview, idPrefix: homePreview ? 'home' : 'sales',
-    analyticsSurface: homePreview ? 'home' : 'sales', homeAvailability,
+    analyticsSurface: homePreview ? 'home' : 'sales',
+    campaignAvailability: { sourceUnavailable: homeAvailability === 'unavailable',
+      availability: stores.map(({ slug: storeSlug }) => ({ storeSlug, availability: 'available',
+        coverage: homeAvailability === 'partial' ? 'partial' : 'authoritative-complete-current-set' })) },
     betweenSections: homePreview ? createElement('section', { id: 'platforms' }) : undefined,
   }))
   return homePreview ? renderToStaticMarkup(createElement(HomeIntro, { locale })) + sections : sections
@@ -113,9 +116,9 @@ test('Home retains Directory and Upcoming when Live is empty and labels source u
   assert.match(empty, /id="platforms"/)
   assert.match(empty, /data-sale-campaign-id="upcoming"/)
   const unavailable = markup('en', true, [], 'unavailable')
-  assert.match(unavailable, /Current campaign availability cannot be confirmed/)
+  assert.match(unavailable, /No campaigns are confirmed with the sources currently available/)
   assert.doesNotMatch(unavailable, /No live official store campaigns/)
   const partial = markup('en', true, [entry('confirmed').campaign], 'partial')
-  assert.match(partial, /Previously confirmed campaigns remain visible/)
+  assert.doesNotMatch(partial, /data-campaign-availability|Previously confirmed campaigns are still shown/)
   assert.match(partial, /data-sale-campaign-id="confirmed"/)
 })

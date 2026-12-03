@@ -10,12 +10,7 @@ import { CampaignCard } from '@/components/campaign-card'
 import type { AnalyticsSurface } from '@/lib/analytics'
 import { UpcomingCampaignList } from '@/components/upcoming-campaign-list'
 import { selectHomeCampaigns } from '@/lib/home-campaign-selection'
-import {
-  getPlatformSalesState,
-  getSalesSelectionState,
-  type HomeSalesAvailability,
-  type SalesAvailability,
-} from '@/lib/sales-availability'
+import { getSalesAvailability, type SalesAvailability } from '@/lib/sales-availability'
 import {
   getNextExactBoundary,
   groupPublicCampaigns,
@@ -28,12 +23,10 @@ import type {
 type CampaignAvailability = {
   availability: readonly SalesAvailability[]
   sourceUnavailable: boolean
-  unavailableContent: ReactNode
-  availabilityNotice: ReactNode
-} & (
-  | { scope: 'platform' }
-  | { scope: 'store'; selectedStoreSlug: string | null; emptyContent?: ReactNode }
-)
+  selectedStoreSlug?: string
+  aggregate?: boolean
+  emptyContent?: ReactNode
+}
 
 type CampaignSectionsProps = {
   initialTime: number
@@ -44,10 +37,8 @@ type CampaignSectionsProps = {
   idPrefix: string
   analyticsSurface: AnalyticsSurface
   showStore?: boolean
-  dataUnavailable?: boolean
   homePreview?: boolean
   betweenSections?: ReactNode
-  homeAvailability?: HomeSalesAvailability
   emptyLiveMessage?: string
   emptyUpcomingMessage?: string
 }
@@ -64,10 +55,8 @@ export function CampaignSections({
   idPrefix,
   analyticsSurface,
   showStore = true,
-  dataUnavailable = false,
   homePreview = false,
   betweenSections,
-  homeAvailability = 'available',
   emptyLiveMessage = t(locale, 'No live official store campaigns are available in the current Sales feed.'),
   emptyUpcomingMessage = t(locale, 'No upcoming official store campaigns are available in the current Sales feed.'),
 }: CampaignSectionsProps) {
@@ -107,41 +96,47 @@ export function CampaignSections({
     stores,
     new Date(Math.max(initialTime, currentTime))
   )
-  const campaignCount = grouped.live.length + grouped.upcoming.length
-  let availabilityNotice: ReactNode = null
+  const groups = homePreview ? selectHomeCampaigns(grouped) : grouped
+  const hasVisibleCampaigns = groups.live.length + groups.upcoming.length > 0
+  const scopedStores = campaignAvailability?.selectedStoreSlug
+    ? stores.filter((store) => store.slug === campaignAvailability.selectedStoreSlug)
+    : stores
+  const state = campaignAvailability
+    ? getSalesAvailability(campaignAvailability.availability, scopedStores.map((store) => store.slug),
+        campaignAvailability.sourceUnavailable, campaignAvailability.aggregate ?? homePreview)
+    : { affected: [], globalUnavailable: false, incomplete: false }
 
-  if (campaignAvailability) {
-    const { availability, sourceUnavailable } = campaignAvailability
-    const state = campaignAvailability.scope === 'platform'
-      ? getPlatformSalesState({
-          storeSlugs: stores.map((store) => store.slug), campaignCount, availability, sourceUnavailable,
-        })
-      : getSalesSelectionState({
-          selectedStoreSlug: campaignAvailability.selectedStoreSlug, campaignCount, availability, sourceUnavailable,
-        })
-    if (state === 'unavailable') return campaignAvailability.unavailableContent
-    if (state === 'empty' && campaignAvailability.scope === 'store' && campaignAvailability.emptyContent) {
-      return campaignAvailability.emptyContent
-    }
-    if (state === 'content-with-availability-notice') {
-      availabilityNotice = campaignAvailability.availabilityNotice
-    }
+  if (!hasVisibleCampaigns && !state.incomplete && campaignAvailability?.emptyContent) {
+    return campaignAvailability.emptyContent
   }
 
-  const groups = homePreview ? selectHomeCampaigns(grouped) : grouped
-  const unavailable = dataUnavailable || homeAvailability !== 'available'
+  const showNotice = state.globalUnavailable || (!homePreview && state.affected.length > 0)
+  const uncertainEmpty = t(locale, 'No campaigns are confirmed with the sources currently available.')
 
   return (
     <>
-      {availabilityNotice}
-      {dataUnavailable && !homePreview ? (
+      {showNotice ? (
         <aside
-          aria-label={t(locale, "Sales data availability")}
+          aria-label={t(locale, 'Sales data availability')}
+          aria-live="polite"
+          data-campaign-availability={state.globalUnavailable ? 'global' : 'limited'}
           className="border-t border-amber-200/15 bg-amber-100/[0.035]"
         >
-          <p className="mx-auto w-full max-w-7xl px-4 py-3 text-sm text-[#c8bda7] sm:px-6 lg:px-8">
-            {t(locale, "Sales data is temporarily unavailable.")}
-          </p>
+          <div className="mx-auto w-full max-w-7xl space-y-1 px-4 py-2 text-sm leading-snug text-[#e0d3b9] sm:px-6 lg:px-8">
+            {state.globalUnavailable ? (
+              <p>{t(locale, 'Sales updates are temporarily unavailable.')}</p>
+            ) : state.affected.length > 1 ? (
+              <>
+                <p>{t(locale, 'Some stores currently have limited campaign coverage or availability.')}</p>
+                <p>{scopedStores.filter((store) => state.affected.includes(store.slug))
+                  .map((store) => store.name).join(', ')}</p>
+              </>
+            ) : (
+              <p>{t(locale, 'Campaign updates for {store} are temporarily unavailable.',
+                { store: scopedStores.find((store) => store.slug === state.affected[0])!.name })}</p>
+            )}
+            {hasVisibleCampaigns ? <p>{t(locale, 'Previously confirmed campaigns are still shown.')}</p> : null}
+          </div>
         </aside>
       ) : null}
 
@@ -171,16 +166,6 @@ export function CampaignSections({
               </Link>
             ) : null}
           </div>
-          {homePreview && unavailable ? (
-            <aside
-              aria-label={t(locale, 'Sales data availability')}
-              className="mt-1 rounded-md border border-amber-200/20 border-l-2 border-l-amber-500/65 bg-amber-100/[0.035] px-3 py-2 text-sm leading-snug text-[#e0d3b9]"
-            >
-              {homeAvailability === 'partial'
-                ? t(locale, 'Some current campaign availability cannot be refreshed right now. Previously confirmed campaigns remain visible.')
-                : t(locale, 'Sales data is temporarily unavailable.')}
-            </aside>
-          ) : null}
           {groups.live.length > 0 ? (
             <div
               className={`grid ${
@@ -204,9 +189,7 @@ export function CampaignSections({
             </div>
           ) : (
             <p className="mt-5 rounded-lg border border-dashed border-white/15 bg-[#171717] px-5 py-5 text-sm leading-6 text-[#9b9a98]">
-              {unavailable
-                ? t(locale, "Current campaign availability cannot be confirmed right now.")
-                : emptyLiveMessage}
+              {state.incomplete ? uncertainEmpty : emptyLiveMessage}
             </p>
           )}
         </div>
@@ -250,13 +233,11 @@ export function CampaignSections({
               analyticsSurface={analyticsSurface}
               compact={homePreview}
             />
-          ) : (
+          ) : !state.incomplete || groups.live.length > 0 ? (
             <p className="mt-5 rounded-lg border border-dashed border-white/15 bg-[#171717] px-5 py-5 text-sm leading-6 text-[#9b9a98]">
-              {unavailable
-                ? t(locale, "Upcoming campaign availability cannot be confirmed right now.")
-                : emptyUpcomingMessage}
+              {state.incomplete ? uncertainEmpty : emptyUpcomingMessage}
             </p>
-          )}
+          ) : null}
         </div>
       </section>
     </>

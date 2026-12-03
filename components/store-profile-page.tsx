@@ -82,31 +82,9 @@ export default async function StoreProfilePage({ params, locale = 'en' }: StoreP
         emptyLiveMessage={t(locale, "No live official store campaigns right now.")}
         emptyUpcomingMessage={t(locale, "No upcoming official store campaigns are currently announced.")}
         campaignAvailability={{
-          scope: 'store',
           selectedStoreSlug: store.slug,
           availability: salesFeed.availability,
           sourceUnavailable: salesFeed.sourceUnavailable,
-          unavailableContent: (
-            <section
-              data-store-sales-state="unavailable"
-              aria-live="polite"
-              className="border-t border-white/10"
-            >
-              <p className="mx-auto my-8 w-[calc(100%-2rem)] max-w-7xl rounded-lg border border-dashed border-amber-200/15 bg-amber-100/[0.035] px-5 py-5 text-sm leading-6 text-[#c8bda7] sm:w-[calc(100%-3rem)] lg:w-[calc(100%-4rem)]">
-                {t(locale, "Sales data is temporarily unavailable for this store.")}
-              </p>
-            </section>
-          ),
-          availabilityNotice: (
-            <aside
-              aria-label={t(locale, "Store sales data availability")}
-              className="border-t border-amber-200/15 bg-amber-100/[0.035]"
-            >
-              <p className="mx-auto w-full max-w-7xl px-4 py-3 text-sm text-[#c8bda7] sm:px-6 lg:px-8">
-                {t(locale, "Sales data is temporarily unavailable for this store. Previously confirmed campaigns remain visible.")}
-              </p>
-            </aside>
-          ),
         }}
       />
     </main>

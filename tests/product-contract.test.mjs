@@ -413,7 +413,7 @@ test('home, platform, Sales, and shell protect the approved structure', async ()
   assert.ok(
     sections.indexOf('Live now') < sections.indexOf('Announced official campaigns')
   )
-  assert.match(sections, /Sales data is temporarily unavailable\./)
+  assert.match(sections, /Sales updates are temporarily unavailable\./)
   assert.match(sections, /groups\.live\.map/)
   assert.match(sections, /campaigns=\{groups\.upcoming\}/)
   assert.doesNotMatch(sections, /dataUnavailable\s*\?\s*null\s*:/)

@@ -3,7 +3,6 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import test from 'node:test'
 
-import { getSalesSelectionState } from '../lib/sales-availability.ts'
 import { storeVisualTreatments } from '../lib/store-visuals.ts'
 import {
   storeProfileStaticParams,
@@ -82,55 +81,8 @@ test('profiles keep internal digital and market scope out of the public profile 
 
 test('store availability state keeps one notice and preserves confirmed campaigns', async () => {
   const page = await source('components/store-profile-page.tsx')
-  const availability = [
-    { storeSlug: 'steam', availability: 'available' },
-    { storeSlug: 'playstation-store', availability: 'temporarily_unavailable' },
-  ]
-
-  assert.equal(
-    getSalesSelectionState({
-      selectedStoreSlug: 'playstation-store',
-      campaignCount: 0,
-      availability,
-      sourceUnavailable: false,
-    }),
-    'unavailable'
-  )
-  assert.equal(
-    getSalesSelectionState({
-      selectedStoreSlug: 'playstation-store',
-      campaignCount: 2,
-      availability,
-      sourceUnavailable: false,
-    }),
-    'content-with-availability-notice'
-  )
-  assert.equal(
-    getSalesSelectionState({
-      selectedStoreSlug: 'steam',
-      campaignCount: 2,
-      availability,
-      sourceUnavailable: false,
-    }),
-    'content'
-  )
-  assert.equal(
-    getSalesSelectionState({
-      selectedStoreSlug: 'steam',
-      campaignCount: 0,
-      availability,
-      sourceUnavailable: false,
-    }),
-    'empty'
-  )
-
-  assert.equal(
-    (page.match(/Sales data is temporarily unavailable for this store\./g) || [])
-      .length,
-    2
-  )
-  assert.match(page, /unavailableContent:[\s\S]*data-store-sales-state="unavailable"/)
-  assert.match(page, /availabilityNotice:[\s\S]*Previously confirmed campaigns remain visible/)
+  assert.match(page, /selectedStoreSlug: store\.slug/)
+  assert.match(page, /availability: salesFeed\.availability/)
   assert.match(page, /<CampaignSections/)
   assert.match(page, /emptyLiveMessage=\{t\(locale, "No live official store campaigns right now\."\)\}/)
   assert.match(

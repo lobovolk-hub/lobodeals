@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import test from 'node:test'
 
-import { getPlatformSalesState } from '../lib/sales-availability.ts'
+import { getSalesAvailability } from '../lib/sales-availability.ts'
 import {
   getStorePublicHref,
   getStoresByPlatform,
@@ -103,49 +103,16 @@ test('Rockstar keeps its restrained warm visual token without an official lockup
   assert.match(storeVisualTreatments['rockstar-store'].surface, /72500f/)
 })
 
-test('platform availability suppresses partial warnings and keeps one blocked state', () => {
+test('platform availability only reports affected stores included in that platform', () => {
   const availability = [
-    { storeSlug: 'steam', availability: 'available' },
+    { storeSlug: 'steam', availability: 'available', coverage: 'partial' },
     { storeSlug: 'epic-games-store', availability: 'temporarily_unavailable' },
-    { storeSlug: 'playstation-store', availability: 'temporarily_unavailable' },
+    { storeSlug: 'playstation-store', availability: 'available', coverage: 'authoritative-complete-current-set' },
   ]
-
-  assert.equal(
-    getPlatformSalesState({
-      storeSlugs: ['steam', 'epic-games-store'],
-      campaignCount: 3,
-      availability,
-      sourceUnavailable: false,
-    }),
-    'content'
-  )
-  assert.equal(
-    getPlatformSalesState({
-      storeSlugs: ['playstation-store'],
-      campaignCount: 0,
-      availability,
-      sourceUnavailable: false,
-    }),
-    'unavailable'
-  )
-  assert.equal(
-    getPlatformSalesState({
-      storeSlugs: ['playstation-store'],
-      campaignCount: 1,
-      availability,
-      sourceUnavailable: false,
-    }),
-    'content-with-availability-notice'
-  )
-  assert.equal(
-    getPlatformSalesState({
-      storeSlugs: ['steam'],
-      campaignCount: 0,
-      availability,
-      sourceUnavailable: false,
-    }),
-    'empty'
-  )
+  assert.deepEqual(getSalesAvailability(availability, ['steam', 'epic-games-store'], false, false).affected,
+    ['epic-games-store'])
+  assert.equal(getSalesAvailability(availability, ['playstation-store'], false, false).incomplete, false)
+  assert.equal(getSalesAvailability(availability, ['epic-games-store'], false, false).globalUnavailable, false)
 })
 
 test('platform pages retain Live cards and the compact Upcoming list', async () => {

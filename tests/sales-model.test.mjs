@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import test from 'node:test'
 import ts from 'typescript'
-import { isSalesUnavailableForStores } from '../lib/sales-availability.ts'
+import { getSalesAvailability } from '../lib/sales-availability.ts'
 
 const root = process.cwd()
 
@@ -31,32 +31,18 @@ async function loadSalesModel() {
 
 const salesModelPromise = loadSalesModel()
 
-test('availability mapping distinguishes blocked scopes from healthy scopes', () => {
+test('availability mapping distinguishes explicit coverage from legacy and missing responses', () => {
   const availability = [
-    { storeSlug: 'steam', availability: 'available' },
-    {
-      storeSlug: 'epic-games-store',
-      availability: 'temporarily_unavailable',
-    },
+    { storeSlug: 'steam', availability: 'available', coverage: 'authoritative-complete-current-set' },
+    { storeSlug: 'gog', availability: 'available' },
+    { storeSlug: 'epic-games-store', availability: 'temporarily_unavailable' },
   ]
-
-  assert.equal(
-    isSalesUnavailableForStores(availability, ['steam'], false),
-    false
-  )
-  assert.equal(
-    isSalesUnavailableForStores(
-      availability,
-      ['steam', 'epic-games-store'],
-      false
-    ),
-    true
-  )
-  assert.equal(
-    isSalesUnavailableForStores(availability, ['missing-health-row'], false),
-    true
-  )
-  assert.equal(isSalesUnavailableForStores(availability, ['steam'], true), true)
+  assert.equal(getSalesAvailability(availability, ['steam'], false, false).incomplete, false)
+  const mixed = getSalesAvailability(availability, ['steam', 'gog', 'epic-games-store', 'missing'], false, false)
+  assert.deepEqual(mixed.affected, ['epic-games-store'])
+  assert.equal(mixed.incomplete, true)
+  assert.equal(getSalesAvailability(availability, ['gog', 'missing'], false, false).incomplete, true)
+  assert.equal(getSalesAvailability(availability, ['steam'], true, false).globalUnavailable, true)
 })
 
 function reportedCampaign(overrides = {}) {

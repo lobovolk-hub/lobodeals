@@ -9,7 +9,6 @@ import {
   projectCampaignStores,
   projectPublicCampaigns,
 } from '@/lib/sales'
-import { getHomeSalesAvailability } from '@/lib/sales-availability'
 import { getSalesRenderTime } from '@/lib/sales-render-time'
 import { loadSalesFeed } from '@/lib/sales-source'
 import { stores, type Platform } from '@/lib/stores'
@@ -73,11 +72,10 @@ export default async function HomePage({ locale = 'en' }: { locale?: Locale }) {
         showStore
         homePreview
         betweenSections={platformsSection}
-        homeAvailability={getHomeSalesAvailability(
-          salesFeed.availability,
-          stores.map((store) => store.slug),
-          salesFeed.sourceUnavailable
-        )}
+        campaignAvailability={{
+          availability: salesFeed.availability,
+          sourceUnavailable: salesFeed.sourceUnavailable,
+        }}
       />
     </main>
   )

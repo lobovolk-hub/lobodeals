@@ -78,27 +78,25 @@ test('initial Home picks four Live and three Upcoming after filtering expired ca
 
 test('availability and empty states count visible campaigns and preserve confirmed ones', () => {
   const expired = campaign('expired', { ends: instant('2026-11-29T03:00:00Z') })
-  const available = campaignStores.map(({ slug: storeSlug }) => ({ storeSlug, availability: 'available' }))
+  const available = campaignStores.map(({ slug: storeSlug }) => ({ storeSlug, availability: 'available', coverage: 'authoritative-complete-current-set' }))
   const unavailable = available.map(row => ({ ...row, availability: 'temporarily_unavailable' }))
   const renderSales = (campaigns, availability) => renderToStaticMarkup(createElement(SalesBrowser, {
     initialTime, campaigns, stores: campaignStores, availability, sourceUnavailable: false,
   }))
   assert.match(renderSales([expired], available), /data-sales-selection-state="empty"/)
-  assert.match(renderSales([expired], unavailable), /data-sales-selection-state="unavailable"/)
+  assert.match(renderSales([expired], unavailable), /data-campaign-availability="global"/)
 
-  for (const scope of ['store', 'platform']) {
-    const state = {
-      scope, selectedStoreSlug: 'steam', sourceUnavailable: false, availability: unavailable,
-      unavailableContent: createElement('span', null, 'unavailable marker'),
-      availabilityNotice: createElement('span', null, 'partial marker'),
-    }
-    assert.match(sections([expired], { campaignAvailability: state }), /unavailable marker/)
+  for (const selectedStoreSlug of ['steam', undefined]) {
+    const state = { selectedStoreSlug, sourceUnavailable: false, availability: unavailable }
+    const uncertain = sections([expired], { campaignAvailability: state })
+    assert.match(uncertain, /No campaigns are confirmed/)
+    assert.doesNotMatch(uncertain, /Previously confirmed campaigns are still shown/)
     const valid = sections([expired, campaign('confirmed')], { campaignAvailability: state })
-    assert.match(valid, /partial marker/)
+    assert.match(valid, /Previously confirmed campaigns are still shown/)
     assert.deepEqual(ids(valid), ['confirmed'])
     const empty = sections([expired], { campaignAvailability: { ...state, availability: available } })
     assert.match(empty, /No live official store campaigns/)
-    assert.doesNotMatch(empty, /unavailable marker|partial marker/)
+    assert.doesNotMatch(empty, /data-campaign-availability/)
   }
 })
 

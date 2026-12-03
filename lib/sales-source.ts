@@ -43,6 +43,7 @@ type SalesCampaignRow = Readonly<{
 type SalesAvailabilityRow = Readonly<{
   store_slug: string
   availability: 'available' | 'temporarily_unavailable'
+  coverage?: unknown
 }>
 
 function boundary(
@@ -158,7 +159,9 @@ async function loadAvailability(): Promise<Readonly<{
       return { availability: EMPTY_AVAILABILITY, unavailable: true }
     }
 
-    const rows = (await response.json()) as readonly SalesAvailabilityRow[]
+    const payload: unknown = await response.json()
+    if (!Array.isArray(payload)) throw new TypeError('Invalid Sales availability response')
+    const rows = payload as readonly SalesAvailabilityRow[]
     const seen = new Set<string>()
     const availability: SalesAvailability[] = []
 
@@ -176,6 +179,9 @@ async function loadAvailability(): Promise<Readonly<{
       availability.push({
         storeSlug: row.store_slug as StoreSlug,
         availability: row.availability,
+        ...(row.availability === 'available' &&
+          (row.coverage === 'partial' || row.coverage === 'authoritative-complete-current-set')
+          ? { coverage: row.coverage } : {}),
       })
     }
 

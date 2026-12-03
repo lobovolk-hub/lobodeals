@@ -34,24 +34,6 @@ export function SalesBrowser({ locale = 'en',
       : campaigns.filter((campaign) => campaign.storeSlug === storeSlug)
   const selectedStoreSlug = storeSlug === 'all' ? null : storeSlug
 
-  function selectionMessage(state: 'unavailable' | 'empty') {
-    return (
-      <section
-        aria-live="polite"
-        className="border-t border-white/10"
-        data-sales-selection-state={state}
-      >
-        <p className="mx-auto my-8 w-[calc(100%-2rem)] max-w-7xl rounded-lg border border-dashed border-white/15 bg-[#171717] px-5 py-5 text-sm leading-6 text-[#9b9a98] sm:w-[calc(100%-3rem)] lg:w-[calc(100%-4rem)]">
-          {state === 'unavailable'
-            ? selectedStoreSlug === null
-              ? t(locale, "Sales data is temporarily unavailable.")
-              : t(locale, "Sales data is temporarily unavailable for this store.")
-            : t(locale, "No current or upcoming official campaigns detected.")}
-        </p>
-      </section>
-    )
-  }
-
   return (
     <>
       <header
@@ -95,21 +77,16 @@ export function SalesBrowser({ locale = 'en',
         analyticsSurface="sales"
         showStore
         campaignAvailability={{
-          scope: 'store',
-          selectedStoreSlug,
+          selectedStoreSlug: selectedStoreSlug ?? undefined,
+          aggregate: selectedStoreSlug === null,
           availability,
           sourceUnavailable,
-          unavailableContent: selectionMessage('unavailable'),
-          emptyContent: selectionMessage('empty'),
-          availabilityNotice: (
-            <aside
-              aria-label={t(locale, "Store sales data availability")}
-              className="border-b border-amber-200/15 bg-amber-100/[0.035]"
-            >
-              <p className="mx-auto w-full max-w-7xl px-4 py-3 text-sm text-[#c8bda7] sm:px-6 lg:px-8">
-                {t(locale, "Current source availability is temporarily unavailable for this store. Previously confirmed campaigns remain visible.")}
+          emptyContent: (
+            <section aria-live="polite" data-sales-selection-state="empty" className="border-t border-white/10">
+              <p className="mx-auto my-8 w-[calc(100%-2rem)] max-w-7xl rounded-lg border border-dashed border-white/15 bg-[#171717] px-5 py-5 text-sm leading-6 text-[#9b9a98] sm:w-[calc(100%-3rem)] lg:w-[calc(100%-4rem)]">
+                {t(locale, 'No current or upcoming official campaigns detected.')}
               </p>
-            </aside>
+            </section>
           ),
         }}
       />

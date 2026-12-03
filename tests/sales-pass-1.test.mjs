@@ -9,8 +9,7 @@ import {
   extractSteamPartnerTiming,
   runSteamAdapter,
 } from '../supabase/functions/campaign-monitoring/adapters/steam.ts'
-import { getSalesSelectionState } from '../lib/sales-availability.ts'
-import { stores } from '../lib/stores.ts'
+import { getSalesAvailability } from '../lib/sales-availability.ts'
 
 const root = process.cwd()
 
@@ -53,83 +52,15 @@ function steamCampaignFixture({
   `
 }
 
-const availability = [
-  { storeSlug: 'steam', availability: 'available' },
-  {
-    storeSlug: 'playstation-store',
-    availability: 'temporarily_unavailable',
-  },
-]
-
-const healthyAvailability = stores.map(({ slug }) => ({
-  storeSlug: slug,
-  availability: 'available',
-}))
-
-test('sales selection keeps partial source health separate from aggregate content', () => {
-  assert.equal(
-    getSalesSelectionState({
-      selectedStoreSlug: null,
-      campaignCount: 4,
-      availability,
-      sourceUnavailable: false,
-    }),
-    'content'
-  )
-  assert.equal(
-    getSalesSelectionState({
-      selectedStoreSlug: null,
-      campaignCount: 0,
-      availability,
-      sourceUnavailable: true,
-    }),
-    'unavailable'
-  )
-  assert.equal(
-    getSalesSelectionState({
-      selectedStoreSlug: null,
-      campaignCount: 0,
-      availability,
-      sourceUnavailable: false,
-    }),
-    'unavailable'
-  )
-  assert.equal(
-    getSalesSelectionState({
-      selectedStoreSlug: null,
-      campaignCount: 0,
-      availability: healthyAvailability,
-      sourceUnavailable: false,
-    }),
-    'empty'
-  )
-  assert.equal(
-    getSalesSelectionState({
-      selectedStoreSlug: 'playstation-store',
-      campaignCount: 1,
-      availability,
-      sourceUnavailable: false,
-    }),
-    'content-with-availability-notice'
-  )
-  assert.equal(
-    getSalesSelectionState({
-      selectedStoreSlug: 'playstation-store',
-      campaignCount: 0,
-      availability,
-      sourceUnavailable: false,
-    }),
-    'unavailable'
-  )
-  assert.equal(
-    getSalesSelectionState({
-      selectedStoreSlug: 'steam',
-      campaignCount: 0,
-      availability,
-      sourceUnavailable: false,
-    }),
-    'empty'
-  )
+test('sales aggregate recognizes a global failure and the filter only reports its own store', () => {
+  const availability = [
+    { storeSlug: 'steam', availability: 'available', coverage: 'partial' },
+    { storeSlug: 'playstation-store', availability: 'temporarily_unavailable' },
+  ]
+  assert.deepEqual(getSalesAvailability(availability, ['steam'], false, false).affected, [])
+  assert.deepEqual(getSalesAvailability(availability, ['playstation-store'], false, false).affected, ['playstation-store'])
+  assert.equal(getSalesAvailability(availability, ['steam','playstation-store'], false, true).globalUnavailable, false)
+  assert.equal(getSalesAvailability(availability, ['steam','playstation-store'], true, true).globalUnavailable, true)
 })
 
 test('/sales copy is compact and does not expose the backend market label', async () => {
@@ -158,17 +89,12 @@ test('/sales integrates the accessible store filter into its header', async () =
   assert.doesNotMatch(browser, /<h2[\s\S]*?>\s*Filter by store\s*<\/h2>/)
 })
 
-test('sales browser renders one state for blocked or empty selections', async () => {
+test('sales browser scopes availability and delegates the notice to the campaign sections', async () => {
   const browser = await source('components/sales-browser.tsx')
-
-  assert.match(browser, /unavailableContent: selectionMessage\('unavailable'\)/)
-  assert.match(browser, /emptyContent: selectionMessage\('empty'\)/)
-  assert.match(browser, /Sales data is temporarily unavailable\./)
-  assert.match(browser, /Sales data is temporarily unavailable for this store\./)
-  assert.match(browser, /selectedStoreSlug === null/)
+  assert.match(browser, /selectedStoreSlug: selectedStoreSlug/)
+  assert.match(browser, /aggregate: selectedStoreSlug === null/)
   assert.match(browser, /No current or upcoming official campaigns detected\./)
-  assert.match(browser, /Previously confirmed campaigns remain visible\./)
-  assert.doesNotMatch(browser, /Sales data is temporarily unavailable\.<\/p>[\s\S]*Current campaign availability/)
+  assert.doesNotMatch(browser, /data-campaign-availability/)
 })
 
 test('/sales Upcoming is a chronological compact list while Home uses the same list in compact mode', async () => {

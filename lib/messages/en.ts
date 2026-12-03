@@ -45,7 +45,7 @@ export const en = {
   "General questions, feedback, corrections.": "General questions, feedback, corrections.",
   "Go home": "Go home",
   "How it works": "How it works",
-  "If LoboDeals uses an eligible authorized affiliate link, that relationship will be disclosed. Commercial relationships do not affect which stores or sales are listed.": "If LoboDeals uses an eligible authorized affiliate link, that relationship will be disclosed. Commercial relationships do not affect which stores or sales are listed.",
+  "If LoboDeals uses an eligible authorized affiliate link or creator code, that relationship will be disclosed. Commercial relationships do not affect which stores or sales are listed.": "If LoboDeals uses an eligible authorized affiliate link or creator code, that relationship will be disclosed. Commercial relationships do not affect which stores or sales are listed.",
   "Know where official game sales are happening": "Know where official game sales are happening",
   "Language": "Language",
   "Learn how LoboDeals helps you find official digital game stores and follow official sale campaigns.": "Learn how LoboDeals helps you find official digital game stores and follow official sale campaigns.",

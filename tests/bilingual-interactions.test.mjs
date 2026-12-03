@@ -52,6 +52,17 @@ test('one delegated click emits one event with document language and all existin
   click({ ...data, saleCampaignName: '' })
   callbacks.forEach((cb) => cb({ target: new Element(null) }))
   assert.equal(window.dataLayer.length, 2)
+  for (const locale of ['en', 'es']) {
+    document.documentElement.lang = locale
+    const before = window.dataLayer.length
+    click({ analyticsSurface: 'store_profile', outboundType: 'store', storeSlug: 'ea-app', storeName: 'EA app', linkMode: 'official' })
+    assert.equal(window.dataLayer.length, before + 1)
+    assert.deepEqual(JSON.parse(JSON.stringify(window.dataLayer.at(-1))), {
+      event: 'lobodeals_outbound_click', ui_language: locale, surface: 'store_profile', outbound_type: 'store', store_slug: 'ea-app', store_name: 'EA app', link_mode: 'official', sale_campaign_id: null, sale_campaign_name: null,
+    })
+    callbacks.forEach((cb) => cb({ target: new Element(null) }))
+    assert.equal(window.dataLayer.length, before + 1)
+  }
   cleanups.pop()()
 })
 

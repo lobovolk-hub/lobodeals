@@ -47,7 +47,7 @@ export const es = {
   "General questions, feedback, corrections.": "Preguntas generales, comentarios y correcciones.",
   "Go home": "Ir al inicio",
   "How it works": "Cómo funciona",
-  "If LoboDeals uses an eligible authorized affiliate link, that relationship will be disclosed. Commercial relationships do not affect which stores or sales are listed.": "Si LoboDeals utiliza un enlace de afiliación autorizado y elegible, esa relación se indicará claramente. Las relaciones comerciales no afectan qué tiendas u ofertas aparecen.",
+  "If LoboDeals uses an eligible authorized affiliate link or creator code, that relationship will be disclosed. Commercial relationships do not affect which stores or sales are listed.": "Si LoboDeals utiliza un enlace de afiliado autorizado elegible o un código de creador, esa relación será informada. Las relaciones comerciales no afectan qué tiendas u ofertas aparecen en LoboDeals.",
   "Know where official game sales are happening": "Descubre qué campañas de descuentos de videojuegos están activas",
   "Language": "Idioma",
   "Learn how LoboDeals helps you find official digital game stores and follow official sale campaigns.": "Descubre cómo LoboDeals te ayuda a encontrar tiendas digitales oficiales de videojuegos y seguir sus campañas oficiales.",

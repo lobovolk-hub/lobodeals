@@ -109,7 +109,7 @@ export default function AboutPage({ locale = 'en' }: { locale?: Locale }) {
               {t(locale, "Commercial relationships")}
             </h3>
             <p className="mt-2 leading-7 text-[#aaa8a4]">
-              {t(locale, "If LoboDeals uses an eligible authorized affiliate link, that relationship will be disclosed. Commercial relationships do not affect which stores or sales are listed.")}
+              {t(locale, "If LoboDeals uses an eligible authorized affiliate link or creator code, that relationship will be disclosed. Commercial relationships do not affect which stores or sales are listed.")}
             </p>
           </article>
         </div>

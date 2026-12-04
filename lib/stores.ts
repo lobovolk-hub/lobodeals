@@ -102,7 +102,7 @@ export const stores = [
       'Digital EA PC games, editions, bundles, and downloadable content.',
     marketScope:
       'LoboDeals follows United States availability and official EA sale campaigns.',
-    officialUrl: 'https://www.ea.com/games',
+    officialUrl: 'https://www.ea.com/games/library/pc-games',
   },
   {
     slug: 'ubisoft-store',

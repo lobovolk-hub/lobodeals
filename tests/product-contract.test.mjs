@@ -187,7 +187,7 @@ test('Xbox Store is one canonical store across PC and Xbox and Rockstar is prese
   assert.equal(getStoresByPlatform('nintendo').length, 1)
 
   assert.equal(eaApp.name, 'EA app')
-  assert.equal(eaApp.officialUrl, 'https://www.ea.com/games')
+  assert.equal(eaApp.officialUrl, 'https://www.ea.com/games/library/pc-games')
 
   assert.equal(rockstar.name, 'Rockstar Store')
   assert.deepEqual(rockstar.platforms, ['pc'])

@@ -70,7 +70,7 @@ for (const [locale, label, disclosure] of [
       const outbound = [...html.matchAll(/<a\b[^>]*data-lobodeals-outbound="true"[^>]*>/g)]
       assert.equal(outbound.length, 1)
       assert.ok(outbound[0][0].includes(`href="${store.officialUrl}"`))
-      if (store.slug === 'ea-app') assert.equal(store.officialUrl, 'https://www.ea.com/games')
+      if (store.slug === 'ea-app') assert.equal(store.officialUrl, 'https://www.ea.com/games/library/pc-games')
       for (const attribute of ['data-analytics-surface="store_profile"', 'data-outbound-type="store"', `data-store-slug="${store.slug}"`, `data-store-name="${store.name}"`, 'data-link-mode="official"', 'rel="noopener noreferrer"']) {
         assert.ok(outbound[0][0].includes(attribute), attribute)
       }

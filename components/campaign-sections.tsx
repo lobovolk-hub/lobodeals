@@ -7,6 +7,7 @@ import { localizedHref } from '@/lib/localized-routes'
 import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { CampaignCard } from '@/components/campaign-card'
+import { HomeCampaignCarousel } from '@/components/home-campaign-carousel'
 import type { AnalyticsSurface } from '@/lib/analytics'
 import { UpcomingCampaignList } from '@/components/upcoming-campaign-list'
 import { selectHomeCampaigns } from '@/lib/home-campaign-selection'
@@ -144,7 +145,7 @@ export function CampaignSections({
         aria-labelledby={`${idPrefix}-live-heading`}
         className={`relative border-t border-white/10 ${homePreview ? '' : 'overflow-hidden'}`}
       >
-        <div className={`mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 ${homePreview ? 'py-3.5 sm:py-6' : 'py-8'}`}>
+        <div className={`mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 ${homePreview ? 'py-3.5 sm:py-6 xl:max-w-[88rem] 2xl:max-w-[108rem]' : 'py-8'}`}>
           {!homePreview ? (
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#c84b4b]">
               {t(locale, "Active official campaigns")}
@@ -153,6 +154,7 @@ export function CampaignSections({
           <div className={homePreview ? 'flex flex-wrap items-center justify-between gap-x-3' : undefined}>
             <h2
               id={`${idPrefix}-live-heading`}
+              tabIndex={homePreview ? -1 : undefined}
               className={`text-2xl font-semibold tracking-tight text-white ${homePreview ? '' : 'mt-2'}`}
             >
               {t(locale, "Live now")}
@@ -166,13 +168,16 @@ export function CampaignSections({
               </Link>
             ) : null}
           </div>
-          {groups.live.length > 0 ? (
+          {homePreview ? (
+            <HomeCampaignCarousel
+              campaigns={groups.live}
+              headingId={`${idPrefix}-live-heading`}
+              locale={locale}
+              emptyMessage={state.incomplete ? uncertainEmpty : emptyLiveMessage}
+            />
+          ) : groups.live.length > 0 ? (
             <div
-              className={`grid ${
-                homePreview
-                  ? 'mt-2 gap-2 sm:gap-3 md:grid-cols-2 lg:grid-cols-4'
-                  : 'mt-5 gap-4 lg:grid-cols-2'
-              }`}
+              className="grid mt-5 gap-4 lg:grid-cols-2"
             >
               {groups.live.map(({ campaign, store }) => (
                 <CampaignCard
@@ -183,7 +188,6 @@ export function CampaignSections({
                   state="live"
                   showStore={showStore}
                   analyticsSurface={analyticsSurface}
-                  compact={homePreview}
                 />
               ))}
             </div>

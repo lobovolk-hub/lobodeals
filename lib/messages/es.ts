@@ -2,6 +2,10 @@ import type { MessageKey } from './en'
 
 // Exact Spanish copy approved by Johan for Step 6.
 export const es = {
+  "Previous campaign": "Campaña anterior",
+  "Next campaign": "Campaña siguiente",
+  "Show campaign {current} of {total}": "Mostrar campaña {current} de {total}",
+  "Campaign {current} of {total}": "Campaña {current} de {total}",
   "(opens in a new tab)": "(se abre en una pestaña nueva)",
   "1 store": "1 tienda",
   "404 · Not found": "404 · Página no encontrada",

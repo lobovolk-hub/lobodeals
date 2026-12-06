@@ -161,7 +161,7 @@ test('frontend renders official remote artwork with local failure fallback', asy
 
   assert.match(feed, /artwork_url/)
   assert.match(artwork, /referrerPolicy="no-referrer"/)
-  assert.match(artwork, /loading="lazy"/)
+  assert.match(artwork, /loading=\{priority \? 'eager' : 'lazy'\}/)
   assert.match(artwork, /onError=/)
   assert.match(artwork, /setFailed\(true\)/)
   assert.match(artwork, /data-artwork-fallback/)

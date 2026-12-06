@@ -7,6 +7,7 @@ import { loadModule } from './helpers/load-module.mjs'
 const { CampaignSections } = await loadModule('components/campaign-sections.tsx')
 const { SalesBrowser } = await loadModule('components/sales-browser.tsx')
 const { getNextExactBoundary, groupPublicCampaigns } = await loadModule('lib/public-sales-runtime.ts')
+const { selectHomeCampaigns } = await loadModule('lib/home-campaign-selection.ts')
 const { projectCampaignStores } = await loadModule('lib/sales.ts')
 const { stores } = await loadModule('lib/stores.ts')
 const campaignStores = projectCampaignStores(stores)
@@ -73,7 +74,9 @@ test('initial Home picks four Live and three Upcoming after filtering expired ca
     ...['steam', 'microsoft-store', 'epic-games-store', 'gog', 'ea-app'].map((storeSlug, i) => campaign('live-' + i, { storeSlug })),
     ...[1, 2, 3, 4].map(i => campaign('future-' + i, { lifecycle: official('upcoming'), starts: date('2026-12-0' + i) })),
   ]
-  assert.deepEqual(ids(sections(rows, { homePreview: true })), ['live-0', 'live-1', 'live-2', 'live-3', 'future-1', 'future-2', 'future-3'])
+  const selected = selectHomeCampaigns(groupPublicCampaigns(rows, campaignStores, new Date(initialTime)))
+  assert.deepEqual(selected.live.map(({ campaign }) => campaign.id), ['live-0', 'live-1', 'live-2', 'live-3'])
+  assert.deepEqual(ids(sections(rows, { homePreview: true })), ['live-0', 'future-1', 'future-2', 'future-3'])
 })
 
 test('availability and empty states count visible campaigns and preserve confirmed ones', () => {

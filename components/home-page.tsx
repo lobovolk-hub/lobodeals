@@ -55,7 +55,6 @@ export default async function HomePage({ locale = 'en' }: { locale?: Locale }) {
           ))}
         </ul>
       </nav>
-      <PcStoreProfiles locale={locale} />
     </section>
   )
 
@@ -77,6 +76,7 @@ export default async function HomePage({ locale = 'en' }: { locale?: Locale }) {
           sourceUnavailable: salesFeed.sourceUnavailable,
         }}
       />
+      <PcStoreProfiles locale={locale} />
     </main>
   )
 }

@@ -16,6 +16,8 @@ type CampaignCardProps = CampaignWithStore & {
   state: Extract<CampaignState, 'live' | 'upcoming'>
   showStore: boolean
   compact?: boolean
+  hero?: boolean
+  priorityArtwork?: boolean
   analyticsSurface: AnalyticsSurface
 }
 
@@ -44,8 +46,23 @@ export function CampaignCard({ locale = 'en',
   showStore,
   analyticsSurface,
   compact = false,
+  hero = false,
+  priorityArtwork = false,
 }: CampaignCardProps) {
   const timing = getPrimaryTiming(campaign, state)
+  const artwork = (
+    <CampaignArtwork
+      key={campaign.artworkUrl}
+      locale={locale}
+      artworkUrl={campaign.artworkUrl}
+      campaignName={campaign.name}
+      compact={compact}
+      fill={hero}
+      priority={priorityArtwork}
+      state={state}
+      store={store}
+    />
+  )
 
   return (
     <article className="h-full">
@@ -63,29 +80,27 @@ export function CampaignCard({ locale = 'en',
         rel="noopener noreferrer"
         aria-label={t(locale, "View {value0} on {value1} (opens in a new tab)", { value0: campaign.name, value1: store.name })}
         className={`group h-full min-w-0 overflow-hidden border border-white/10 bg-[#171717] transition duration-200 hover:border-white/25 hover:bg-[#1b1b1b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f87171] ${
-          compact
+          hero
+            ? 'grid w-full rounded-xl md:min-h-[16.5rem] md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:min-h-[20.5rem] 2xl:min-h-[24.5rem]'
+            : compact
             ? 'grid grid-cols-[minmax(0,30%)_minmax(0,1fr)] rounded-lg md:flex md:flex-col'
             : 'flex flex-col rounded-xl shadow-[0_16px_38px_rgba(0,0,0,0.18)] hover:-translate-y-0.5 hover:shadow-[0_20px_50px_rgba(0,0,0,0.3)]'
         }`}
       >
-        <div className={compact ? 'relative min-h-24 border-white/10 max-md:border-r md:border-b' : 'border-b border-white/10'}>
-          <CampaignArtwork
-            key={campaign.artworkUrl}
-            locale={locale}
-            artworkUrl={campaign.artworkUrl}
-            campaignName={campaign.name}
-            compact={compact}
-            state={state}
-            store={store}
-          />
+        <div className={hero ? 'relative aspect-[2/1] overflow-hidden border-b border-white/10 bg-[#101010] md:h-full md:aspect-auto md:border-r md:border-b-0' : compact ? 'relative min-h-24 border-white/10 max-md:border-r md:border-b' : 'border-b border-white/10'}>
+          {hero ? (
+            <div key={campaign.id} className="absolute inset-0 motion-safe:animate-[home-campaign-enter_250ms_ease-out]">
+              {artwork}
+            </div>
+          ) : artwork}
         </div>
 
-        <div className={`flex min-w-0 flex-1 flex-col ${compact ? 'gap-1 p-2.5 sm:p-3 [&>p]:mt-0 [&>p]:text-xs' : 'p-5'}`}>
-          <div className={compact ? 'flex flex-wrap items-center justify-between gap-x-2 gap-y-1' : 'flex items-center justify-between gap-3'}>
+        <div className={`flex min-w-0 flex-1 flex-col ${hero ? 'gap-1.5 p-3 md:justify-center md:gap-2 md:p-5 lg:p-6 [&>p]:mt-0' : compact ? 'gap-1 p-2.5 sm:p-3 [&>p]:mt-0 [&>p]:text-xs' : 'p-5'}`}>
+          <div className={compact || hero ? 'flex flex-wrap items-center justify-between gap-x-2 gap-y-1' : 'flex items-center justify-between gap-3'}>
             {showStore ? (
               <div className="flex min-w-0 items-center gap-2">
-                {!compact ? <StoreIdentity store={store} variant="mini" /> : null}
-                <p className={compact ? 'text-xs font-semibold wrap-anywhere text-[#d1cfcb]' : 'min-w-0 truncate text-xs font-bold uppercase tracking-[0.12em] text-[#bdbbb7]'}>
+                {!compact && !hero ? <StoreIdentity store={store} variant="mini" /> : null}
+                <p className={compact || hero ? 'text-xs font-semibold wrap-anywhere text-[#d1cfcb]' : 'min-w-0 truncate text-xs font-bold uppercase tracking-[0.12em] text-[#bdbbb7]'}>
                   {store.name}
                 </p>
               </div>
@@ -113,7 +128,7 @@ export function CampaignCard({ locale = 'en',
 
           <h3
             className={`font-semibold leading-tight tracking-[-0.02em] text-white ${
-              compact ? 'wrap-anywhere text-base' : 'mt-4 text-xl leading-snug'
+              hero ? 'wrap-anywhere text-lg md:text-2xl lg:text-3xl' : compact ? 'wrap-anywhere text-base' : 'mt-4 text-xl leading-snug'
             }`}
           >
             {campaign.name}
@@ -125,11 +140,11 @@ export function CampaignCard({ locale = 'en',
               purpose={timing.purpose}
               state={state}
             />
-          ) : compact ? (
+          ) : compact || hero ? (
             <p className="text-[#b7b4ae]">{t(locale, 'Timing not published')}</p>
           ) : null}
 
-          <span className={`mt-auto inline-flex items-end font-bold text-white transition-colors group-hover:text-[#ef7777] ${compact ? 'pt-1 text-xs' : 'min-h-11 pt-5 text-sm'}`}>
+          <span className={`mt-auto inline-flex ${hero ? 'items-center' : 'items-end'} font-bold text-white transition-colors group-hover:text-[#ef7777] ${hero ? 'min-h-8 text-sm md:mt-2' : compact ? 'pt-1 text-xs' : 'min-h-11 pt-5 text-sm'}`}>
             {t(locale, "View official sale")} <span className="ml-2" aria-hidden="true">↗</span>
             <span className="sr-only"> {t(locale, "(opens in a new tab)")}</span>
           </span>

@@ -1,5 +1,9 @@
 // Approved English source messages.
 export const en = {
+  "Previous campaign": "Previous campaign",
+  "Next campaign": "Next campaign",
+  "Show campaign {current} of {total}": "Show campaign {current} of {total}",
+  "Campaign {current} of {total}": "Campaign {current} of {total}",
   "(opens in a new tab)": "(opens in a new tab)",
   "1 store": "1 store",
   "404 · Not found": "404 · Not found",

@@ -82,7 +82,7 @@ function markup(locale, homePreview, campaigns, homeAvailability = 'available') 
   return homePreview ? renderToStaticMarkup(createElement(HomeIntro, { locale })) + sections : sections
 }
 
-test('both Home locales use Sales-first, localized links and one official outbound link per card', () => {
+test('both Home locales render the first Live CTA and three Upcoming CTAs in the initial HTML', () => {
   const live = stores.map((_, i) => entry('live-' + i, i))
   const upcoming = stores.map((_, i) => entry('future-' + i, 0, {
     lifecycle: { basis: 'official-source', status: 'upcoming' },
@@ -100,13 +100,38 @@ test('both Home locales use Sales-first, localized links and one official outbou
     assert.ok(html.includes(cta))
     assert.ok(html.includes('href="' + prefix + '/sales"'))
     assert.ok(html.includes('href="' + prefix + '/sales#sales-upcoming-heading"'))
-    assert.equal((html.match(/data-lobodeals-outbound="true"/g) ?? []).length, 7)
-    assert.equal((html.match(/data-analytics-surface="home"/g) ?? []).length, 7)
-    assert.equal((html.match(/data-outbound-type="sale"/g) ?? []).length, 7)
-    assert.equal((html.match(/data-link-mode="official"/g) ?? []).length, 7)
-    assert.doesNotMatch(html, /data-sale-campaign-id="(?:live-4|future-3|future-4)"/)
+    const outbound = [...html.matchAll(/data-sale-campaign-id="([^"]+)"/g)].map(match => match[1])
+    assert.deepEqual(outbound, ['live-0', 'future-0', 'future-1', 'future-2'])
+    for (const attribute of ['data-lobodeals-outbound="true"', 'data-analytics-surface="home"',
+      'data-outbound-type="sale"', 'data-link-mode="official"']) {
+      assert.equal(html.split(attribute).length - 1, 4)
+    }
     assert.equal((markup(locale, false, campaigns).match(/data-analytics-surface="sales"/g) ?? []).length, 10)
   }
+})
+
+test('Home SSR has at most one Live CTA and only distinct decorative previews for 0–4 campaigns', () => {
+  for (const locale of ['en', 'es']) {
+    for (let count = 0; count <= 4; count++) {
+      const campaigns = stores.slice(0, count).map((_, index) => entry('live-' + index, index).campaign)
+      const html = markup(locale, true, campaigns)
+      assert.equal(html.includes('data-home-campaign-carousel'), count > 0)
+      assert.equal(html.split('data-sale-campaign-id=').length - 1, count ? 1 : 0)
+      assert.equal(html.split('data-home-campaign-preview=').length - 1, Math.min(2, Math.max(0, count - 1)))
+      assert.doesNotMatch(html, /<button\b/)
+    }
+  }
+})
+
+test('Home SSR prioritizes the first Live artwork and leaves neighboring artwork lazy', () => {
+  const live = stores.slice(0, 4).map((_, index) => entry('live-' + index, index, {
+    artworkUrl: 'https://example.com/live-' + index + '.jpg',
+  }).campaign)
+  const html = markup('en', true, live)
+  const images = [...html.matchAll(/<img[^>]*>/g)].map(([image]) => image)
+  assert.equal(images.filter(image => image.includes('loading="eager"')).length, 1)
+  assert.match(images.find(image => image.includes('live-0.jpg')), /fetchPriority="high"/i)
+  assert.equal(images.filter(image => image.includes('loading="lazy"')).length, 2)
 })
 
 test('Home retains Directory and Upcoming when Live is empty and labels source uncertainty distinctly', () => {

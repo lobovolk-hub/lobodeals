@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@keyframes home-campaign-enter {
+  from { opacity: 0.65; }
+  to { opacity: 1; }
+}
+
 :root {
   --background: #101010;
   --foreground: #f4f1eb;

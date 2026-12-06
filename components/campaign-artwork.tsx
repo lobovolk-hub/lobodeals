@@ -13,6 +13,8 @@ type CampaignArtworkProps = {
   artworkUrl?: string
   campaignName: string
   compact: boolean
+  fill?: boolean
+  priority?: boolean
   state: Extract<CampaignState, 'live' | 'upcoming'>
   store: CampaignStore
 }
@@ -20,15 +22,16 @@ type CampaignArtworkProps = {
 function ArtworkFallback({ locale = 'en',
   campaignName,
   compact,
+  fill,
   state,
   store,
-}: Omit<CampaignArtworkProps, 'artworkUrl'>) {
+}: Omit<CampaignArtworkProps, 'artworkUrl' | 'priority'>) {
   const xboxBrandFallback = store.slug === 'microsoft-store'
 
   return (
     <div
       data-artwork-fallback
-      className={`relative aspect-video overflow-hidden bg-gradient-to-br ${compact ? 'max-md:absolute max-md:inset-0 max-md:aspect-auto' : ''} ${getStoreVisualClassName(
+      className={`${fill ? 'absolute inset-0' : 'relative aspect-video'} overflow-hidden bg-gradient-to-br ${compact && !fill ? 'max-md:absolute max-md:inset-0 max-md:aspect-auto' : ''} ${getStoreVisualClassName(
         store.slug
       )}`}
     >
@@ -95,6 +98,8 @@ export function CampaignArtwork({ locale = 'en',
   artworkUrl,
   campaignName,
   compact,
+  fill,
+  priority = false,
   state,
   store,
 }: CampaignArtworkProps) {
@@ -108,6 +113,7 @@ export function CampaignArtwork({ locale = 'en',
       <ArtworkFallback locale={locale}
         campaignName={campaignName}
         compact={compact}
+        fill={fill}
         state={state}
         store={store}
       />
@@ -115,7 +121,7 @@ export function CampaignArtwork({ locale = 'en',
   }
 
   return (
-    <div className={`relative aspect-video overflow-hidden bg-[#111] ${compact ? 'max-md:absolute max-md:inset-0 max-md:aspect-auto' : ''}`}>
+    <div className={`${fill ? 'absolute inset-0' : 'relative aspect-video'} overflow-hidden bg-[#111] ${compact && !fill ? 'max-md:absolute max-md:inset-0 max-md:aspect-auto' : ''}`}>
       {/* Official remote metadata can use many first-party CDNs, so this MVP
           intentionally avoids a server image proxy and its SSRF surface. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -123,16 +129,17 @@ export function CampaignArtwork({ locale = 'en',
         ref={checkHydratedImage}
         src={artworkUrl}
         alt={t(locale, "{value0} official campaign artwork", { value0: campaignName })}
-        loading="lazy"
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : undefined}
         decoding="async"
         referrerPolicy="no-referrer"
-        className={`h-full w-full ${compact ? 'object-contain' : 'object-cover transition-transform duration-300 group-hover:scale-[1.02]'}`}
+        className={`h-full w-full ${compact || fill ? 'object-contain' : 'object-cover transition-transform duration-300 group-hover:scale-[1.02]'}`}
         onError={(event) => {
           event.currentTarget.hidden = true
           setFailed(true)
         }}
       />
-      {!compact ? (
+      {!compact && !fill ? (
         <div
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent"
           aria-hidden="true"

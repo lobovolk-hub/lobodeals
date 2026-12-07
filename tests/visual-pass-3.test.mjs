@@ -9,14 +9,11 @@ async function source(relativePath) {
   return readFile(path.join(root, relativePath), 'utf8')
 }
 
-test('Home introduction has the approved copy and leaves navigation in content sections', async () => {
-  const intro = await source('components/home-intro.tsx')
+test('Home starts with campaign content and keeps navigation in its content sections', async () => {
   const home = await source('components/home-page.tsx')
 
-  assert.match(intro, /Official stores. Live sales./)
-  assert.match(home, /<HomeIntro locale=\{locale\} \/>/)
-  assert.doesNotMatch(intro, /<Link|<button|useEffect|useState/)
-  assert.doesNotMatch(home + intro, /United States|US market scope/i)
+  assert.match(home, /<main>\s*<CampaignSections/)
+  assert.doesNotMatch(home, /HomeIntro|United States|US market scope/i)
 })
 
 test('platform cards share one hierarchy and remove the redundant label', async () => {

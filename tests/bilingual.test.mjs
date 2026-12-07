@@ -203,7 +203,6 @@ test('rendered campaign cards keep official names, URLs, date precision and anal
 })
 
 test('rendered Home and profile links preserve the selected language', async () => {
-  const { HomeIntro } = await loadModule('components/home-intro.tsx')
   const { CampaignSections } = await loadModule('components/campaign-sections.tsx')
   const { PlatformCard } = await loadModule('components/platform-card.tsx')
   const { StoreProfileHero } = await loadModule('components/store-profile-hero.tsx')
@@ -214,7 +213,7 @@ test('rendered Home and profile links preserve the selected language', async () 
   }))
   assert.match(home, /href="\/es\/sales"/)
   assert.match(home, /href="\/es\/pc"/)
-  assert.match(renderToStaticMarkup(createElement(HomeIntro, { locale: 'es' })), /Tiendas oficiales. Ofertas activas./)
+  assert.match(home, /<h1 id="home-live-heading"[^>]*>Activas ahora<\/h1>/)
   const steam = stores.find((store) => store.slug === 'steam')
   assert.match(renderToStaticMarkup(createElement(StoreProfileHero, { store: steam, locale: 'es' })), /href="\/es\/pc"/)
   assert.match(renderToStaticMarkup(createElement(StoreCard, { store: steam, locale: 'es' })), /href="\/es\/services\/steam"/)

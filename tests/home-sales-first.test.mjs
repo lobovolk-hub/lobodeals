@@ -8,7 +8,6 @@ const { selectHomeCampaigns } = await loadModule('lib/home-campaign-selection.ts
 const { getSalesAvailability } = await loadModule('lib/sales-availability.ts')
 const { groupPublicCampaigns } = await loadModule('lib/public-sales-runtime.ts')
 const { CampaignSections } = await loadModule('components/campaign-sections.tsx')
-const { HomeIntro } = await loadModule('components/home-intro.tsx')
 const stores = ['steam', 'microsoft-store', 'epic-games-store', 'gog', 'ea-app']
   .map(slug => ({ slug, name: slug }))
 
@@ -71,7 +70,7 @@ test('Home availability distinguishes complete reads, partial store errors and t
 })
 
 function markup(locale, homePreview, campaigns, homeAvailability = 'available') {
-  const sections = renderToStaticMarkup(createElement(CampaignSections, {
+  return renderToStaticMarkup(createElement(CampaignSections, {
     initialTime: Date.parse('2026-11-29T04:00:00Z'), campaigns, stores, locale, homePreview, idPrefix: homePreview ? 'home' : 'sales',
     analyticsSurface: homePreview ? 'home' : 'sales',
     campaignAvailability: { sourceUnavailable: homeAvailability === 'unavailable',
@@ -79,7 +78,6 @@ function markup(locale, homePreview, campaigns, homeAvailability = 'available') 
         coverage: homeAvailability === 'partial' ? 'partial' : 'authoritative-complete-current-set' })) },
     betweenSections: homePreview ? createElement('section', { id: 'platforms' }) : undefined,
   }))
-  return homePreview ? renderToStaticMarkup(createElement(HomeIntro, { locale })) + sections : sections
 }
 
 test('both Home locales render the first Live CTA and three Upcoming CTAs in the initial HTML', () => {
@@ -90,11 +88,14 @@ test('both Home locales render the first Live CTA and three Upcoming CTAs in the
   }))
   const campaigns = [...live, ...upcoming].map(x => x.campaign)
   for (const [locale, prefix, heading, cta] of [
-    ['en', '', 'Official stores. Live sales.', 'View all sales'],
-    ['es', '/es', 'Tiendas oficiales. Ofertas activas.', 'Ver todas las ofertas'],
+    ['en', '', 'Live now', 'View all sales'],
+    ['es', '/es', 'Activas ahora', 'Ver todas las ofertas'],
   ]) {
     const html = markup(locale, true, campaigns)
-    const sections = [heading, 'id="home-live-heading"', 'id="platforms"', 'id="home-upcoming-heading"']
+    assert.match(html, new RegExp('<h1 id="home-live-heading"[^>]*>' + heading + '</h1>'))
+    assert.equal((html.match(/<h1\b/g) ?? []).length, 1)
+    assert.match(html, /<h2[^>]*>live-0<\/h2>/)
+    const sections = ['id="home-live-heading"', 'id="platforms"', 'id="home-upcoming-heading"']
       .map(fragment => html.indexOf(fragment))
     assert.ok(sections.every((position, i) => position >= 0 && (i === 0 || position > sections[i - 1])))
     assert.ok(html.includes(cta))
@@ -106,7 +107,11 @@ test('both Home locales render the first Live CTA and three Upcoming CTAs in the
       'data-outbound-type="sale"', 'data-link-mode="official"']) {
       assert.equal(html.split(attribute).length - 1, 4)
     }
-    assert.equal((markup(locale, false, campaigns).match(/data-analytics-surface="sales"/g) ?? []).length, 10)
+    const sales = markup(locale, false, campaigns)
+    assert.match(sales, /<h2 id="sales-live-heading"/)
+    assert.match(sales, /<h3[^>]*>live-0<\/h3>/)
+    assert.doesNotMatch(sales, /<h1\b/)
+    assert.equal((sales.match(/data-analytics-surface="sales"/g) ?? []).length, 10)
   }
 })
 
@@ -115,6 +120,7 @@ test('Home SSR has at most one Live CTA and only distinct decorative previews fo
     for (let count = 0; count <= 4; count++) {
       const campaigns = stores.slice(0, count).map((_, index) => entry('live-' + index, index).campaign)
       const html = markup(locale, true, campaigns)
+      assert.match(html, /<h1 id="home-live-heading"/)
       assert.equal(html.includes('data-home-campaign-carousel'), count > 0)
       assert.equal(html.split('data-sale-campaign-id=').length - 1, count ? 1 : 0)
       assert.equal(html.split('data-home-campaign-preview=').length - 1, Math.min(2, Math.max(0, count - 1)))

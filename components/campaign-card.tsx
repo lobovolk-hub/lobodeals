@@ -50,6 +50,7 @@ export function CampaignCard({ locale = 'en',
   priorityArtwork = false,
 }: CampaignCardProps) {
   const timing = getPrimaryTiming(campaign, state)
+  const Title = hero ? 'h2' : 'h3'
   const artwork = (
     <CampaignArtwork
       key={campaign.artworkUrl}
@@ -126,13 +127,13 @@ export function CampaignCard({ locale = 'en',
             </span>
           </div>
 
-          <h3
+          <Title
             className={`font-semibold leading-tight tracking-[-0.02em] text-white ${
               hero ? 'wrap-anywhere text-lg md:text-2xl lg:text-3xl' : compact ? 'wrap-anywhere text-base' : 'mt-4 text-xl leading-snug'
             }`}
           >
             {campaign.name}
-          </h3>
+          </Title>
 
           {timing ? (
             <CampaignTiming locale={locale}

@@ -376,7 +376,6 @@ test('Header and Explore by Platform use PC-first platform order', async () => {
 })
 test('home, platform, Sales, and shell protect the approved structure', async () => {
   const home = await readFile(path.join(root, 'components/home-page.tsx'), 'utf8')
-  const hero = await readFile(path.join(root, 'components/home-intro.tsx'), 'utf8')
   const platform = await readFile(
     path.join(root, 'components/platform-page.tsx'),
     'utf8'
@@ -402,8 +401,7 @@ test('home, platform, Sales, and shell protect the approved structure', async ()
   assert.match(home, /betweenSections=\{platformsSection\}/)
   assert.ok(sections.indexOf('Live now') < sections.indexOf('{betweenSections}'))
   assert.ok(sections.indexOf('{betweenSections}') < sections.indexOf('Announced official campaigns'))
-  assert.match(home, /<HomeIntro locale=\{locale\} \/>/)
-  assert.match(hero, /Official stores. Live sales./)
+  assert.doesNotMatch(home, /HomeIntro/)
   assert.ok(platform.indexOf('Official Stores') < platform.indexOf('<CampaignSections'))
   assert.match(platform, /<SingleStoreSummary[\s\S]*?platform=\{platform\}[\s\S]*?name=\{name\}[\s\S]*?store=\{singleStore\}[\s\S]*?\/>/)
   assert.match(sales, /<SalesBrowser/)
@@ -447,7 +445,6 @@ test('home, platform, Sales, and shell protect the approved structure', async ()
 
 test('visual pass keeps Home public-facing and makes cards fully navigable', async () => {
   const home = await readFile(path.join(root, 'components/home-page.tsx'), 'utf8')
-  const hero = await readFile(path.join(root, 'components/home-intro.tsx'), 'utf8')
   const platformCard = await readFile(
     path.join(root, 'components/platform-card.tsx'),
     'utf8'
@@ -461,8 +458,7 @@ test('visual pass keeps Home public-facing and makes cards fully navigable', asy
     'utf8'
   )
 
-  assert.match(hero, /Official stores. Live sales./)
-  assert.doesNotMatch(`${home}\n${hero}`, /United States|US market scope/i)
+  assert.doesNotMatch(home, /United States|US market scope/i)
   assert.match(home, /<CampaignSections[\s\S]*?homePreview/)
   assert.match(sections, /<UpcomingCampaignList/)
   assert.doesNotMatch(sections, /UpcomingRail|snap-mandatory/)

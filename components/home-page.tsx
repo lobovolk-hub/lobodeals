@@ -3,7 +3,6 @@ import type { Locale } from '@/lib/locale'
 import { PcStoreProfiles } from '@/components/pc-store-profiles'
 import { t } from '@/lib/i18n'
 import { CampaignSections } from '@/components/campaign-sections'
-import { HomeIntro } from '@/components/home-intro'
 import { PlatformCard } from '@/components/platform-card'
 import {
   projectCampaignStores,
@@ -60,7 +59,6 @@ export default async function HomePage({ locale = 'en' }: { locale?: Locale }) {
 
   return (
     <main>
-      <HomeIntro locale={locale} />
       <CampaignSections
         initialTime={initialTime}
         locale={locale}

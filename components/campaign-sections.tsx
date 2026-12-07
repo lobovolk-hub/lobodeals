@@ -98,6 +98,7 @@ export function CampaignSections({
     new Date(Math.max(initialTime, currentTime))
   )
   const groups = homePreview ? selectHomeCampaigns(grouped) : grouped
+  const LiveHeading = homePreview ? 'h1' : 'h2'
   const hasVisibleCampaigns = groups.live.length + groups.upcoming.length > 0
   const scopedStores = campaignAvailability?.selectedStoreSlug
     ? stores.filter((store) => store.slug === campaignAvailability.selectedStoreSlug)
@@ -152,13 +153,13 @@ export function CampaignSections({
             </p>
           ) : null}
           <div className={homePreview ? 'flex flex-wrap items-center justify-between gap-x-3' : undefined}>
-            <h2
+            <LiveHeading
               id={`${idPrefix}-live-heading`}
               tabIndex={homePreview ? -1 : undefined}
               className={`text-2xl font-semibold tracking-tight text-white ${homePreview ? '' : 'mt-2'}`}
             >
               {t(locale, "Live now")}
-            </h2>
+            </LiveHeading>
             {homePreview ? (
               <Link
                 href={localizedHref('/sales', locale)}

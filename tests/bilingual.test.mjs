@@ -127,7 +127,7 @@ test('crawler, prefetch, RSC and non-document requests are not negotiated', () =
   for (const extra of [{ purpose: 'prefetch' }, { 'sec-purpose': 'prefetch' }, ...['Googlebot', 'Twitterbot', 'facebookexternalhit', 'Slackbot', 'WhatsApp'].map((ua) => ({ 'user-agent': ua }))]) {
     assert.equal(shouldNegotiate('GET', headers(extra), ''), false)
   }
-  for (const path of ['/robots.txt', '/sitemap.xml', '/og/lobodeals-og-v2.png', '/api/test', '/_next/static/test.js', '/login']) assert.equal(resolveLanguage(path, 'es', 'es'), null)
+  for (const path of ['/robots.txt', '/sitemap.xml', '/og/lobodeals-og-v3.png', '/api/test', '/_next/static/test.js', '/login']) assert.equal(resolveLanguage(path, 'es', 'es'), null)
 })
 
 test('navigation preserves PC activation for profiles in both languages', () => {
@@ -141,7 +141,7 @@ test('navigation preserves PC activation for profiles in both languages', () => 
   assert.equal(isCurrentRoute('/sales/not-a-store', '/sales'), false)
 })
 
-test('each metadata route is indexed in both languages with its own canonical, hreflang pair and V2 social images', () => {
+test('each metadata route is indexed in both languages with its own canonical, hreflang pair and V3 social images', () => {
   for (const route of englishPublicRoutes) for (const locale of locales) {
     const metadata = createPageMetadata({ title: 'Steam', description: 'Official digital PC store sales, live and announced.', canonical: route, locale })
     assert.equal(metadata.alternates.canonical, localizedHref(route, locale))

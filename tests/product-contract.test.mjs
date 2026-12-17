@@ -190,7 +190,7 @@ test('Xbox Store is one canonical store across PC and Xbox and retired stores ar
 test('own-brand assets remain available', async () => {
 
   for (const protectedPath of [
-    'public/og/lobodeals-og-v2.png',
+    'public/og/lobodeals-og-v3.png',
     'app/favicon.ico',
     'app/icon.png',
     'app/apple-icon.png',
@@ -201,7 +201,7 @@ test('own-brand assets remain available', async () => {
   assert.equal(await exists('public/logo.png'), false)
 
   const socialCard = await readFile(
-    path.join(root, 'public/og/lobodeals-og-v2.png')
+    path.join(root, 'public/og/lobodeals-og-v3.png')
   )
   assert.equal(socialCard.readUInt32BE(16), 1200)
   assert.equal(socialCard.readUInt32BE(20), 630)

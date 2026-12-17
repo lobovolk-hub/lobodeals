@@ -45,6 +45,10 @@ explain the conflict, then follow his call and record it here.
 - Store identities show each store's official logo, unchanged except for its
   light rendering on the dark UI (nominative use: no endorsement implied). The
   footer carries a trademark notice. Provenance: `docs/service-brand-assets.md`.
+- LoboDeals mark (17 Dec 2026): the LoboVolk wolf, unchanged, with a gray
+  price-tag outline, a red dot and a red "%" in place of the gamepad. Master
+  vector: `docs/brand/lobodeals-mark.svg`; icons and the V3 social image are
+  generated from it. The gamepad belongs to LoboVolk and the toggle to LoboMode.
 - SEO Phase B: `/es` pages are indexed. Each language page is its own
   canonical, hreflang links en/es with English as x-default, and the sitemap
   lists both languages. Spanish titles are written for Spanish searches.

@@ -3,7 +3,7 @@ import type { Locale } from './locale'
 import { localizedHref } from './localized-routes'
 import { t, type MessageKey } from './i18n'
 
-export const SOCIAL_IMAGE = '/og/lobodeals-og-v2.png'
+export const SOCIAL_IMAGE = '/og/lobodeals-og-v3.png'
 
 export function languageAlternates(canonical: string) {
   return { en: canonical, es: localizedHref(canonical, 'es'), 'x-default': canonical }

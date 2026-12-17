@@ -296,7 +296,7 @@ try {
         readMetaContent(body, 'property', 'og:image'),
         'https://lobodeals.com'
       ).pathname,
-      '/og/lobodeals-og-v2.png',
+      '/og/lobodeals-og-v3.png',
       `${route} og:image`
     )
 
@@ -305,7 +305,7 @@ try {
         readMetaContent(body, 'name', 'twitter:image'),
         'https://lobodeals.com'
       ).pathname,
-      '/og/lobodeals-og-v2.png',
+      '/og/lobodeals-og-v3.png',
       `${route} twitter:image`
     )
   }
@@ -320,8 +320,8 @@ try {
     assert.equal(new URL(readCanonical(body)).pathname, route, route)
     assertHreflang(body, route.slice(3) || '/')
     assert.equal(new URL(readMetaContent(body, 'property', 'og:url')).pathname, route)
-    assert.equal(new URL(readMetaContent(body, 'property', 'og:image')).pathname, '/og/lobodeals-og-v2.png', route)
-    assert.equal(new URL(readMetaContent(body, 'name', 'twitter:image')).pathname, '/og/lobodeals-og-v2.png', route)
+    assert.equal(new URL(readMetaContent(body, 'property', 'og:image')).pathname, '/og/lobodeals-og-v3.png', route)
+    assert.equal(new URL(readMetaContent(body, 'name', 'twitter:image')).pathname, '/og/lobodeals-og-v3.png', route)
     // Approved Spanish copy must render without unresolved markers.
     assert.doesNotMatch(body, /PENDIENTE|APPROVED STRING REQUIRED/, route)
   }
@@ -387,5 +387,5 @@ assert.equal(
 )
 
 console.log(
-  'HTTP smoke passed: 15 EN + 15 ES routes, 10 exact redirects, 4 store logos, 21 real 404s, 15 EN canonicals, ES indexed with own canonical and hreflang, V2 OG/Twitter, 9 root negotiation scenarios + 6 explicit/history requests, sitemap/robots, and no NoFallbackError. Approved Spanish copy has no pending markers.'
+  'HTTP smoke passed: 15 EN + 15 ES routes, 10 exact redirects, 4 store logos, 21 real 404s, 15 EN canonicals, ES indexed with own canonical and hreflang, V3 OG/Twitter, 9 root negotiation scenarios + 6 explicit/history requests, sitemap/robots, and no NoFallbackError. Approved Spanish copy has no pending markers.'
 )

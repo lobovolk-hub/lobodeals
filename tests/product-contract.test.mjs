@@ -298,7 +298,7 @@ test('only the approved exact 301 redirects are configured', async () => {
 test('sitemap contains only current canonical routes', async () => {
   const { default: sitemap } = await loadModule('app/sitemap.ts')
   const paths = sitemap().map((entry) => new URL(entry.url).pathname)
-  const expectedPaths = [
+  const englishPaths = [
     '/',
     '/sales',
     '/about',
@@ -317,6 +317,7 @@ test('sitemap contains only current canonical routes', async () => {
       'ubisoft/winter-sale',
     ].map((slug) => '/sales/' + slug),
   ]
+  const expectedPaths = [...englishPaths, ...englishPaths.map((route) => (route === '/' ? '/es' : '/es' + route))]
 
   assert.deepEqual(paths, expectedPaths)
   assert.equal(new Set(paths).size, expectedPaths.length)

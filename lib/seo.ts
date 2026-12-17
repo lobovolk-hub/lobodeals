@@ -5,6 +5,10 @@ import { t, type MessageKey } from './i18n'
 
 export const SOCIAL_IMAGE = '/og/lobodeals-og-v2.png'
 
+export function languageAlternates(canonical: string) {
+  return { en: canonical, es: localizedHref(canonical, 'es'), 'x-default': canonical }
+}
+
 type PageMetadataOptions = {
   title: string
   description: string
@@ -20,8 +24,10 @@ export function createPageMetadata({ title, description, canonical, locale = 'en
   return {
     title: localizedTitle,
     description: localizedCopy,
-    alternates: { canonical: locale === 'en' ? canonical : null },
-    robots: { index: locale === 'en', follow: true },
+    // SEO Phase B (Johan, 17 Dec 2026): both languages are indexed, each page
+    // is its own canonical and hreflang links the English/Spanish pair.
+    alternates: { canonical: localizedHref(canonical, locale), languages: languageAlternates(canonical) },
+    robots: { index: true, follow: true },
     openGraph: {
       type: 'website', siteName: 'LoboDeals', title: localizedTitle,
       description: localizedCopy, url: localizedHref(canonical, locale), images: [image],

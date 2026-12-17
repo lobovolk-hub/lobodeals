@@ -47,7 +47,7 @@ export async function generateMetadata({
   return createPageMetadata({
     locale,
     localizedDescription: true,
-    title: locale === 'en' ? `${store.name} Sales — Live & Upcoming` : store.name,
+    title: locale === 'en' ? `${store.name} Sales — Live & Upcoming` : `Ofertas de ${store.name} — activas y próximas`,
     description: locale === 'en'
       ? `${localizedStoreDescription(locale, store)} Follow its live and officially announced sale campaigns.`
       : localizedStoreDescription(locale, store),

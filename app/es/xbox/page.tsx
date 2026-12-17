@@ -3,7 +3,7 @@ import { createPageMetadata } from '@/lib/seo'
 
 export const metadata = createPageMetadata({
   locale: 'es',
-  title: 'Xbox',
+  title: 'Ofertas de Xbox Store — activas y próximas',
   description: 'Official Xbox Store sales, live and announced.',
   canonical: '/xbox',
 })

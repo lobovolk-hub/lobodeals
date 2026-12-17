@@ -15,8 +15,8 @@ and must not be reopened through implementation preference.
 
 Public product copy follows the approved Bilingual Public UI & Acquisition
 Addendum (13 September 2026): English at existing unprefixed URLs; neutral
-Latin American Spanish under /es. English remains the primary SEO surface;
-Spanish follows SEO Phase A. Collaboration with Johan is Spanish.
+Latin American Spanish under /es. Since 17 Dec 2026 both
+languages are indexed (SEO Phase B, see below). Collaboration with Johan is Spanish.
 
 ## Later decisions by Johan (17 December 2026)
 
@@ -42,6 +42,9 @@ explain the conflict, then follow his call and record it here.
   official dates when published; otherwise the monitor's observed days,
   labelled "Seen live on LoboDeals". History comes from the read-only RPC
   `read_sales_public_history()`.
+- SEO Phase B: `/es` pages are indexed. Each language page is its own
+  canonical, hreflang links en/es with English as x-default, and the sitemap
+  lists both languages. Spanish titles are written for Spanish searches.
 
 ## Approved product
 

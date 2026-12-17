@@ -48,6 +48,18 @@ function readCanonical(html) {
   return href
 }
 
+// Each page links its English/Spanish pair and an English x-default.
+function assertHreflang(html, englishRoute) {
+  const links = html.match(/<link\s+[^>]*rel=["']alternate["'][^>]*>/gi) ?? []
+  const spanishRoute = englishRoute === '/' ? '/es' : `/es${englishRoute}`
+  for (const [language, expected] of [['en', englishRoute], ['es', spanishRoute], ['x-default', englishRoute]]) {
+    const link = links.find((tag) => new RegExp(`hreflang=["']${language}["']`, 'i').test(tag))
+    const href = link?.match(/href=["']([^"']+)["']/i)?.[1]
+    assert.ok(href, `${englishRoute} hreflang ${language}`)
+    assert.equal(new URL(href).pathname, expected, `${englishRoute} hreflang ${language}`)
+  }
+}
+
 function readMetaContent(html, attribute, value) {
   const tags = html.match(/<meta\s+[^>]*>/gi) ?? []
 
@@ -155,7 +167,7 @@ try {
     assert.equal(response.status, 200, route)
     assert.match(body, /<html[^>]*lang="en"/, route)
     assert.equal(readMetaContent(body, 'name', 'robots'), 'index, follow', route)
-    assert.doesNotMatch(body, /hrefLang=/i, route)
+    assertHreflang(body, route)
   }
 
   const redirects = new Map([
@@ -297,9 +309,9 @@ try {
     assert.equal(response.status, 200, route)
     assert.match(response.headers.get('set-cookie'), /lobodeals_language=es/, route)
     assert.match(body, /<html[^>]*lang="es"/, route)
-    assert.equal(readMetaContent(body, 'name', 'robots'), 'noindex, follow', route)
-    assert.doesNotMatch(body, /<link[^>]*rel="canonical"/i, route)
-    assert.doesNotMatch(body, /hrefLang=/i, route)
+    assert.equal(readMetaContent(body, 'name', 'robots'), 'index, follow', route)
+    assert.equal(new URL(readCanonical(body)).pathname, route, route)
+    assertHreflang(body, route.slice(3) || '/')
     assert.equal(new URL(readMetaContent(body, 'property', 'og:url')).pathname, route)
     assert.equal(new URL(readMetaContent(body, 'property', 'og:image')).pathname, '/og/lobodeals-og-v2.png', route)
     assert.equal(new URL(readMetaContent(body, 'name', 'twitter:image')).pathname, '/og/lobodeals-og-v2.png', route)
@@ -348,8 +360,9 @@ try {
   }
   const sitemap = await fetchRoute(baseUrl, '/sitemap.xml', { 'accept-language': 'es' })
   assert.equal(sitemap.response.status, 200)
-  assert.equal((sitemap.body.match(/<loc>/g) || []).length, 37)
-  assert.doesNotMatch(sitemap.body, /lobodeals\.com\/es(?:<|\/)/)
+  assert.equal((sitemap.body.match(/<loc>/g) || []).length, 74)
+  assert.match(sitemap.body, /<loc>https:\/\/lobodeals\.com\/es\/sales\/steam<\/loc>/)
+  assert.match(sitemap.body, /hreflang="es"/)
   const robots = await fetchRoute(baseUrl, '/robots.txt', { 'accept-language': 'es' })
   assert.equal(robots.response.status, 200)
   assert.doesNotMatch(robots.body, /Disallow:\s*\/es/i)
@@ -367,5 +380,5 @@ assert.equal(
 )
 
 console.log(
-  'HTTP smoke passed: 15 EN + 15 ES routes, 10 exact redirects, 21 real 404s, 15 EN canonicals, ES noindex/no canonical, V2 OG/Twitter, 9 root negotiation scenarios + 6 explicit/history requests, sitemap/robots, and no NoFallbackError. Approved Spanish copy has no pending markers.'
+  'HTTP smoke passed: 15 EN + 15 ES routes, 10 exact redirects, 21 real 404s, 15 EN canonicals, ES indexed with own canonical and hreflang, V2 OG/Twitter, 9 root negotiation scenarios + 6 explicit/history requests, sitemap/robots, and no NoFallbackError. Approved Spanish copy has no pending markers.'
 )

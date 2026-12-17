@@ -3,7 +3,7 @@ import { createPageMetadata } from '@/lib/seo'
 
 export const metadata = createPageMetadata({
   locale: 'es',
-  title: 'PC',
+  title: 'Tiendas oficiales de juegos de PC y sus ofertas',
   description: 'Official digital PC store sales, live and announced.',
   canonical: '/pc',
 })

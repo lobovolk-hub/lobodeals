@@ -3,7 +3,7 @@ import { createPageMetadata } from '@/lib/seo'
 
 export const metadata = createPageMetadata({
   locale: 'es',
-  title: 'PlayStation',
+  title: 'Ofertas de PlayStation Store — activas y próximas',
   description: 'Official PlayStation Store sales, live and announced.',
   canonical: '/playstation',
 })

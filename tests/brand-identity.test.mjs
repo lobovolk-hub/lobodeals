@@ -87,12 +87,12 @@ for (const [locale, copy, otherCopy] of [['en', enCopy, esCopy], ['es', esCopy, 
   })
 }
 
-test('home route metadata preserves English canonical/indexing and Spanish Phase A', async () => {
+test('home route metadata indexes both languages with their own canonical and hreflang pair', async () => {
   for (const [file, english] of [['app/page.tsx', true], ['app/es/page.tsx', false]]) {
     const { metadata } = await renderHomeRoute(file)
-    assert.deepEqual(metadata.robots, { index: english, follow: true })
-    assert.equal(metadata.alternates.canonical, english ? '/' : null)
-    assert.equal(metadata.alternates.languages, undefined)
+    assert.deepEqual(metadata.robots, { index: true, follow: true })
+    assert.equal(metadata.alternates.canonical, english ? '/' : '/es')
+    assert.deepEqual(metadata.alternates.languages, { en: '/', es: '/es', 'x-default': '/' })
     if (english) {
       assert.equal(new URL(metadata.alternates.canonical, 'https://lobodeals.com').href, 'https://lobodeals.com/')
       assert.equal(metadata.title.absolute, 'LoboDeals — Official Game Stores & Sales')

@@ -141,25 +141,30 @@ test('navigation preserves PC activation for profiles in both languages', () => 
   assert.equal(isCurrentRoute('/sales/not-a-store', '/sales'), false)
 })
 
-test('each metadata route keeps EN canonical, ES noindex/no canonical and V2 social images', () => {
+test('each metadata route is indexed in both languages with its own canonical, hreflang pair and V2 social images', () => {
   for (const route of englishPublicRoutes) for (const locale of locales) {
     const metadata = createPageMetadata({ title: 'Steam', description: 'Official digital PC store sales, live and announced.', canonical: route, locale })
-    assert.equal(metadata.alternates.canonical, locale === 'en' ? route : null)
-    assert.deepEqual(metadata.robots, { index: locale === 'en', follow: true })
+    assert.equal(metadata.alternates.canonical, localizedHref(route, locale))
+    assert.deepEqual(metadata.robots, { index: true, follow: true })
     assert.equal(metadata.openGraph.url, localizedHref(route, locale))
     assert.equal(metadata.openGraph.images[0].url, SOCIAL_IMAGE)
     assert.equal(metadata.twitter.images[0].url, SOCIAL_IMAGE)
     assert.equal(metadata.title, 'Steam')
-    assert.equal(metadata.alternates.languages, undefined)
+    assert.deepEqual(metadata.alternates.languages, { en: route, es: localizedHref(route, 'es'), 'x-default': route })
   }
   assert.equal(createHomeMetadata('en').title.absolute, 'LoboDeals — Official Game Stores & Sales')
   assert.equal(createPageMetadata({ title: 'Sales', description: 'Live and upcoming official digital store sale campaigns.', canonical: '/sales', locale: 'es' }).title, 'Ofertas')
 })
 
-test('sitemap remains English-only, robots allows crawlers, root SSR reads validated path locale', async () => {
+test('sitemap lists every page in both languages with hreflang pairs, robots allows crawlers, root SSR reads validated path locale', async () => {
   const { default: sitemap } = await loadModule('app/sitemap.ts')
-  assert.equal(sitemap().length, 37)
-  assert.ok(sitemap().every(({ url }) => !new URL(url).pathname.startsWith('/es')))
+  assert.equal(sitemap().length, 74)
+  assert.equal(sitemap().filter(({ url }) => new URL(url).pathname.startsWith('/es')).length, 37)
+  for (const entry of sitemap()) {
+    const { en, es } = entry.alternates.languages
+    assert.equal(localizedHref(new URL(en).pathname, 'es'), new URL(es).pathname)
+    assert.ok([en, es].includes(entry.url))
+  }
   const { default: robots } = await loadModule('app/robots.ts')
   assert.equal(robots().rules.allow, '/')
   assert.equal(robots().rules.disallow, undefined)

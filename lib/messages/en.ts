@@ -178,5 +178,6 @@ export const en = {
   "{sale}: dates and status": "{sale}: dates and status",
   "See whether it is live, its official dates and past editions.": "See whether it is live, its official dates and past editions.",
   "More about {store}": "More about {store}",
+  "All trademarks and logos belong to their respective owners. LoboDeals is not affiliated with or endorsed by any store.": "All trademarks and logos belong to their respective owners. LoboDeals is not affiliated with or endorsed by any store.",
 } as const
 export type MessageKey = keyof typeof en

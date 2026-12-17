@@ -1,5 +1,16 @@
 # Store identity system and historical provenance
 
+## Active visual system — official logos, 17 December 2026
+
+Johan reinstated the official store logos (nominative use). The seven active
+files were restored unchanged from git history (parent of `eacb507`) at the
+paths and sources recorded below. `StoreIdentity` shows the logo inside the
+identity plate for the standard, platform and campaign variants; the mini
+variant stays text. Epic is rendered with its two tones swapped, and GOG and
+Ubisoft in white, for contrast on the dark UI. The footer carries a bilingual
+trademark notice. The EA app, Battle.net and Rockstar Store logos stay removed.
+The Stage 2 section below is superseded.
+
 ## Active visual system — Stage 2, 19 September 2026
 
 The frontend uses original LoboDeals identity panels implemented in HTML/CSS.

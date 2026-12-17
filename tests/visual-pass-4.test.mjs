@@ -29,7 +29,7 @@ test('Xbox campaign fallback and Rockstar Store use original identity panels', a
     /<StoreIdentity store=\{store\} variant="campaign" \/>/
   )
 
-  assert.doesNotMatch(storeLogo, /data-rockstar-store-lockup|next\/image/)
+  assert.doesNotMatch(storeLogo, /data-rockstar-store-lockup/)
 })
 
 test('exact datetime countdown covers second, minute, and hour rollovers', () => {

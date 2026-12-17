@@ -180,4 +180,5 @@ export const es = {
   "{sale}: dates and status": "{sale}: fechas y estado",
   "See whether it is live, its official dates and past editions.": "Consulta si está activa, sus fechas oficiales y ediciones anteriores.",
   "More about {store}": "Más sobre {store}",
+  "All trademarks and logos belong to their respective owners. LoboDeals is not affiliated with or endorsed by any store.": "Todas las marcas y logos pertenecen a sus respectivos dueños. LoboDeals no está afiliado ni avalado por ninguna tienda.",
 } as const satisfies Record<MessageKey, string>

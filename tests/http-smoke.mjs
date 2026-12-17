@@ -209,6 +209,13 @@ try {
     assert.equal(response.status, 404, route)
   }
 
+  // Official store logos are static files, never caught by the profile 404 guard.
+  for (const logo of ['/services/steam/logo.png', '/services/gog/logo.png', '/services/ubisoft-store/logo.svg', '/platforms/xbox/logo.png']) {
+    const { response } = await fetchRoute(baseUrl, logo)
+    assert.equal(response.status, 200, logo)
+    assert.match(response.headers.get('content-type'), /^image\//, logo)
+  }
+
   const canonicalRoutes = new Map([
     ['/', 'https://lobodeals.com'],
     ['/playstation', 'https://lobodeals.com/playstation'],
@@ -380,5 +387,5 @@ assert.equal(
 )
 
 console.log(
-  'HTTP smoke passed: 15 EN + 15 ES routes, 10 exact redirects, 21 real 404s, 15 EN canonicals, ES indexed with own canonical and hreflang, V2 OG/Twitter, 9 root negotiation scenarios + 6 explicit/history requests, sitemap/robots, and no NoFallbackError. Approved Spanish copy has no pending markers.'
+  'HTTP smoke passed: 15 EN + 15 ES routes, 10 exact redirects, 4 store logos, 21 real 404s, 15 EN canonicals, ES indexed with own canonical and hreflang, V2 OG/Twitter, 9 root negotiation scenarios + 6 explicit/history requests, sitemap/robots, and no NoFallbackError. Approved Spanish copy has no pending markers.'
 )

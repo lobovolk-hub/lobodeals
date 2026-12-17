@@ -42,6 +42,9 @@ export function SiteFooter({ locale = 'en' }: { locale?: Locale }) {
         <div>
           <p className="font-semibold text-zinc-300">LoboDeals</p>
           <p className="mt-1 text-zinc-400">{t(locale, "A LoboVolk brand")}</p>
+          <p className="mt-2 max-w-xl text-xs leading-5 text-zinc-500" data-trademark-notice>
+            {t(locale, "All trademarks and logos belong to their respective owners. LoboDeals is not affiliated with or endorsed by any store.")}
+          </p>
         </div>
 
         <Link

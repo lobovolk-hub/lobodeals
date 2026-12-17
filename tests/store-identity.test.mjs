@@ -12,7 +12,18 @@ const { stores, getStoreBySlug } = await loadModule('lib/stores.ts')
 const render = (component, props) => renderToStaticMarkup(createElement(component, props))
 const names = ['PlayStation Store', 'Nintendo eShop', 'Xbox Store', 'Steam', 'Epic Games Store', 'GOG', 'Ubisoft Store']
 
-test('seven unchanged official names share text identities in every variant', () => {
+const logoFiles = {
+  'playstation-store': 'services/playstation-store/logo.png',
+  'nintendo-eshop': 'services/nintendo-eshop/logo.png',
+  'microsoft-store': 'platforms/xbox/logo.png',
+  steam: 'services/steam/logo.png',
+  'epic-games-store': 'services/epic-games-store/logo.png',
+  gog: 'services/gog/logo.png',
+  'ubisoft-store': 'services/ubisoft-store/logo.svg',
+}
+const logoTones = { 'epic-games-store': 'invert', gog: 'light', 'ubisoft-store': 'light' }
+
+test('seven stores show their official logo, named by its alt text; mini stays text', () => {
   assert.deepEqual(stores.map(store => store.name), names)
   for (const store of stores) {
     assert.equal(Object.hasOwn(store, 'logo'), false)
@@ -20,9 +31,16 @@ test('seven unchanged official names share text identities in every variant', ()
       const html = render(StoreIdentity, { store, variant })
       assert.ok(html.includes(`data-identity="${store.slug}"`))
       assert.ok(html.includes(`data-identity-variant="${variant}"`))
-      assert.equal(html.replace(/<[^>]*>/g, '').trim(), store.name)
       assert.equal((html.match(/aria-hidden="true"/g) || []).length, variant === 'mini' ? 2 : 4)
-      assert.doesNotMatch(html, /<img|<svg|aria-label|Rockstar.*lockup|brightness|invert/)
+      if (variant === 'mini') {
+        assert.equal(html.replace(/<[^>]*>/g, '').trim(), store.name)
+        assert.doesNotMatch(html, /<img/)
+      } else {
+        assert.equal((html.match(/<img\b/g) || []).length, 1)
+        assert.ok(html.includes(`alt="${store.name}"`))
+        assert.ok(html.includes(encodeURIComponent('/' + logoFiles[store.slug])) || html.includes('/' + logoFiles[store.slug]))
+        assert.ok(html.includes(`data-logo-tone="${logoTones[store.slug] ?? 'native'}"`))
+      }
     }
   }
 })
@@ -52,18 +70,20 @@ test('campaign fallback preserves names and uses original identities in EN and E
     assert.match(html, /data-artwork-fallback/)
     assert.ok(html.includes(`data-identity="${store.slug}"`))
     assert.match(html, /Official Campaign/)
-    assert.doesNotMatch(html, /<img/)
+    // Only the decorative Xbox watermark carries a logo; other fallbacks stay text.
+    if (store.slug === 'microsoft-store') assert.match(html, /data-xbox-campaign-brand-fallback[^]*<img/)
+    else assert.doesNotMatch(html, /<img/)
   }
 })
 
-test('runtime has no retired image paths or official logo renderer', async () => {
+test('runtime has no retired logo renderer or retired store logos', async () => {
   async function walk(dir) {
     const entries = await readdir(dir, { withFileTypes: true })
     return (await Promise.all(entries.map(entry => entry.isDirectory() ? walk(`${dir}/${entry.name}`) : `${dir}/${entry.name}`))).flat()
   }
   for (const file of (await Promise.all(['app', 'components', 'lib'].map(walk))).flat().filter(file => /\.(tsx?|css)$/.test(file))) {
     const source = await readFile(file, 'utf8')
-    assert.doesNotMatch(source, /\/(?:services|platforms)\/[^'"\s]+\/logo\.(?:png|svg)/, file)
+    assert.doesNotMatch(source, /\/services\/(?:ea-app|battle-net|rockstar-store)\//, file)
     assert.doesNotMatch(source, /StoreLogo|no verified local logo|Steam, visual reference/, file)
   }
   const layout = await readFile('app/layout.tsx', 'utf8')
@@ -74,10 +94,9 @@ test('runtime has no retired image paths or official logo renderer', async () =>
   assert.match(css, /body\s*\{[^}]*font-family: var\(--font-geist-sans\)/)
 })
 
-test('retired official identity files are absent from public', async () => {
-  for (const store of stores) {
-    const directory = store.slug === 'microsoft-store' ? 'platforms/xbox' : `services/${store.slug}`
-    const extension = ['ubisoft-store', 'battle-net', 'rockstar-store'].includes(store.slug) ? 'svg' : 'png'
-    await assert.rejects(access(`public/${directory}/logo.${extension}`), { code: 'ENOENT' })
+test('active store logos exist and retired store logos are absent', async () => {
+  for (const store of stores) await access(`public/${logoFiles[store.slug]}`)
+  for (const slug of ['ea-app', 'battle-net', 'rockstar-store']) {
+    for (const extension of ['png', 'svg']) await assert.rejects(access(`public/services/${slug}/logo.${extension}`), { code: 'ENOENT' })
   }
 })

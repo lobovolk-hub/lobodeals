@@ -42,6 +42,9 @@ explain the conflict, then follow his call and record it here.
   official dates when published; otherwise the monitor's observed days,
   labelled "Seen live on LoboDeals". History comes from the read-only RPC
   `read_sales_public_history()`.
+- Store identities show each store's official logo, unchanged except for its
+  light rendering on the dark UI (nominative use: no endorsement implied). The
+  footer carries a trademark notice. Provenance: `docs/service-brand-assets.md`.
 - SEO Phase B: `/es` pages are indexed. Each language page is its own
   canonical, hreflang links en/es with English as x-default, and the sitemap
   lists both languages. Spanish titles are written for Spanish searches.

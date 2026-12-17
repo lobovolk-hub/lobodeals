@@ -72,6 +72,11 @@
 .identity-plate__primary { display: block; white-space: nowrap; }
 .identity-plate__secondary { display: block; margin-top: 0.3rem; font-size: clamp(0.625rem, 6cqw, 0.875rem); line-height: 1; letter-spacing: 0.2em; }
 .identity-plate__secondary { color: color-mix(in srgb, var(--identity-accent) 85%, #f4f1eb); }
+/* Official store logos inside the identity plate (17 Dec 2026). */
+.identity-plate__mark { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 0.75rem 1rem; }
+.identity-plate__logo { width: auto; height: auto; max-width: min(72%, 13rem); max-height: 84%; object-fit: contain; filter: drop-shadow(0 6px 18px #00000059); }
+.identity-plate__mark[data-logo-tone="light"] .identity-plate__logo { filter: brightness(0) invert(1) drop-shadow(0 6px 18px #00000059); }
+.identity-plate__mark[data-logo-tone="invert"] .identity-plate__logo { filter: invert(1) drop-shadow(0 6px 18px #00000059); }
 
 /* Per-store rhythm changes placement and silhouettes, not just the accent. */
 .identity-plate[data-composition="precision"] .identity-plate__shape--1 { width: 52%; height: 8%; }

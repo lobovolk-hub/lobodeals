@@ -12,10 +12,7 @@ const treatments = {
   steam: { accent: '#b7c0c9', composition: 'metal' },
   'epic-games-store': { accent: '#a38af0', composition: 'cut-frame', suffix: 'Store' },
   gog: { accent: '#c090dc', composition: 'opposed' },
-  'ea-app': { accent: '#ef8076', composition: 'steps', suffix: 'app' },
   'ubisoft-store': { accent: '#91c9e9', composition: 'offset', suffix: 'Store' },
-  'battle-net': { accent: '#55b6eb', composition: 'segments' },
-  'rockstar-store': { accent: '#e0b756', composition: 'corners', suffix: 'Store' },
 } satisfies Record<StoreSlug, Treatment>
 
 function IdentityPlate({ name, treatment, variant, identity }: {

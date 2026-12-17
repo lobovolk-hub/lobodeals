@@ -58,14 +58,6 @@ export const storeVisualTreatments = {
     tag: 'border-[#bd91df]/20 bg-[#382047]/35 text-[#e3cbf4]',
     cta: 'group-hover:text-[#d3a8f0]',
   },
-  'ea-app': {
-    surface: 'from-[#612029] via-[#342126] to-[#171717]',
-    border: 'border-[#c55a64]/25 hover:border-[#dd7780]/55',
-    glow: 'bg-[#b53c47]/15',
-    logoSurface: 'border-[#dd7780]/15 bg-[#311016]/28',
-    tag: 'border-[#dd7780]/20 bg-[#451921]/32 text-[#efc3c7]',
-    cta: 'group-hover:text-[#f09ca4]',
-  },
   'ubisoft-store': {
     surface: 'from-[#264d79] via-[#202e48] to-[#171717]',
     border: 'border-[#6587c5]/25 hover:border-[#7c9bd5]/55',
@@ -73,22 +65,6 @@ export const storeVisualTreatments = {
     logoSurface: 'border-[#7c9bd5]/15 bg-[#111e39]/28',
     tag: 'border-[#7c9bd5]/20 bg-[#192a4b]/35 text-[#c7d7f2]',
     cta: 'group-hover:text-[#9db8e8]',
-  },
-  'battle-net': {
-    surface: 'from-[#075a94] via-[#163b55] to-[#171717]',
-    border: 'border-[#3d9bd8]/25 hover:border-[#5db8ee]/55',
-    glow: 'bg-[#168bd2]/17',
-    logoSurface: 'border-[#5db8ee]/15 bg-[#062b45]/28',
-    tag: 'border-[#5db8ee]/20 bg-[#073a5d]/35 text-[#c3e8fc]',
-    cta: 'group-hover:text-[#83cef5]',
-  },
-  'rockstar-store': {
-    surface: 'from-[#72500f] via-[#352d1d] to-[#171717]',
-    border: 'border-[#c99b3b]/25 hover:border-[#ddb45f]/55',
-    glow: 'bg-[#d5a338]/14',
-    logoSurface: 'border-[#ddb45f]/15 bg-[#302207]/28',
-    tag: 'border-[#ddb45f]/20 bg-[#3c2b0d]/35 text-[#ead7ac]',
-    cta: 'group-hover:text-[#e3c16f]',
   },
 } satisfies Record<StoreSlug, StoreVisualTreatment>
 

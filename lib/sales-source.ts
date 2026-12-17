@@ -118,6 +118,8 @@ async function loadCampaigns(): Promise<Readonly<{
         .some((field) => typeof row[field as keyof SalesCampaignRow] !== 'string')) {
         throw new TypeError('Invalid Sales snapshot identity')
       }
+      // Rows of retired stores (still stored in the backend) are not published.
+      if (!getStoreBySlug(row.store_slug)) return false
       if (row.store_slug === 'gog') {
         const eligible = row.gog_publication_eligible
         if (eligible !== undefined && eligible !== null && typeof eligible !== 'boolean') {
@@ -166,8 +168,10 @@ async function loadAvailability(): Promise<Readonly<{
     const availability: SalesAvailability[] = []
 
     for (const row of rows) {
+      // Health rows of retired stores are ignored, not treated as invalid.
+      if (row && typeof row.store_slug === 'string' && !getStoreBySlug(row.store_slug)) continue
       if (
-        !getStoreBySlug(row.store_slug) ||
+        !row || typeof row.store_slug !== 'string' ||
         seen.has(row.store_slug) ||
         (row.availability !== 'available' &&
           row.availability !== 'temporarily_unavailable')

@@ -93,18 +93,6 @@ export const stores = [
     officialUrl: 'https://www.gog.com/en/',
   },
   {
-    slug: 'ea-app',
-    name: 'EA app',
-    description:
-      'Electronic Arts’ official PC app and destination for EA games.',
-    platforms: ['pc'],
-    digitalScope:
-      'Digital EA PC games, editions, bundles, and downloadable content.',
-    marketScope:
-      'LoboDeals follows United States availability and official EA sale campaigns.',
-    officialUrl: 'https://www.ea.com/games/library/pc-games',
-  },
-  {
     slug: 'ubisoft-store',
     name: 'Ubisoft Store',
     description:
@@ -115,30 +103,6 @@ export const stores = [
     marketScope:
       'LoboDeals follows the United States storefront and its official sale campaigns.',
     officialUrl: 'https://store.ubisoft.com/us/home',
-  },
-  {
-    slug: 'battle-net',
-    name: 'Battle.net',
-    description:
-      'Blizzard’s official digital store for Battle.net games and expansions.',
-    platforms: ['pc'],
-    digitalScope:
-      'Digital Battle.net games, expansions, bundles, and add-on content.',
-    marketScope:
-      'LoboDeals follows the United States storefront and its official sale campaigns.',
-    officialUrl: 'https://us.shop.battle.net/en-us',
-  },
-  {
-    slug: 'rockstar-store',
-    name: 'Rockstar Store',
-    description:
-      'Rockstar Games’ official store for its PC games and related digital content.',
-    platforms: ['pc'],
-    digitalScope:
-      'Digital Rockstar Games PC releases and related digital content.',
-    marketScope:
-      'LoboDeals follows the United States storefront and its official digital sale campaigns.',
-    officialUrl: 'https://store.rockstargames.com/',
   },
 ] as const satisfies readonly Store[]
 

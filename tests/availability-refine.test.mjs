@@ -10,9 +10,9 @@ const { t } = await loadModule('lib/i18n.ts')
 const baseline = { store_slug: 'steam', availability: 'available' }
 const complete = { storeSlug: 'steam', availability: 'available', coverage: 'authoritative-complete-current-set' }
 const partial = { storeSlug: 'gog', availability: 'available', coverage: 'partial' }
-const offline = { storeSlug: 'ea-app', availability: 'temporarily_unavailable' }
+const offline = { storeSlug: 'ubisoft-store', availability: 'temporarily_unavailable' }
 const stores = [
-  { slug: 'steam', name: 'Steam' }, { slug: 'gog', name: 'GOG' }, { slug: 'ea-app', name: 'EA app' },
+  { slug: 'steam', name: 'Steam' }, { slug: 'gog', name: 'GOG' }, { slug: 'ubisoft-store', name: 'Ubisoft Store' },
 ]
 const row = {
   campaign_key: 'gog-known', store_slug: 'gog', source_uid: 'gog-fixture', market: 'US',
@@ -32,6 +32,7 @@ test('frontend accepts legacy and expanded endpoints and retains eligible data o
     }
   })
   let availability = [baseline, { store_slug: 'gog', availability: 'available', coverage: 'partial' },
+    { store_slug: 'ubisoft-store', availability: 'temporarily_unavailable', coverage: null },
     { store_slug: 'ea-app', availability: 'temporarily_unavailable', coverage: null }]
   let snapshotStatus = 200
   let healthStatus = 200
@@ -78,7 +79,7 @@ test('only global failures get Home notices and selected-store notices keep conf
     assert.match(global, /data-campaign-availability="global"/)
     assert.ok(global.includes(stillShown))
     const filtered = render(locale, { selectedStoreSlug: 'gog', campaigns: [campaign] })
-    assert.doesNotMatch(filtered, /data-campaign-availability|EA app/)
+    assert.doesNotMatch(filtered, /data-campaign-availability|Ubisoft Store/)
     assert.ok(!filtered.includes(stillShown))
     assert.match(filtered, /data-sale-campaign-id="confirmed"/)
     const noResults = render(locale, { selectedStoreSlug: 'gog' })
@@ -88,15 +89,15 @@ test('only global failures get Home notices and selected-store notices keep conf
       availability: [{ storeSlug: 'gog', availability: 'temporarily_unavailable' }] })
     assert.ok(failedGog.includes(t(locale, 'Campaign updates for {store} are temporarily unavailable.', { store: 'GOG' })))
     assert.ok(failedGog.includes(stillShown))
-    const offlineFilter = render(locale, { selectedStoreSlug: 'ea-app' })
-    assert.ok(offlineFilter.includes(t(locale, 'Campaign updates for {store} are temporarily unavailable.', { store: 'EA app' })))
+    const offlineFilter = render(locale, { selectedStoreSlug: 'ubisoft-store' })
+    assert.ok(offlineFilter.includes(t(locale, 'Campaign updates for {store} are temporarily unavailable.', { store: 'Ubisoft Store' })))
     assert.ok(!offlineFilter.includes(stillShown))
     const healthy = render(locale, { selectedStoreSlug: 'steam' })
     assert.doesNotMatch(healthy, /data-campaign-availability/)
     assert.ok(!healthy.includes(noConfirmed))
     const allStores = render(locale)
     assert.equal((allStores.match(/data-campaign-availability=/g) ?? []).length, 1)
-    assert.ok(allStores.includes(t(locale, 'Campaign updates for {store} are temporarily unavailable.', { store: 'EA app' })))
+    assert.ok(allStores.includes(t(locale, 'Campaign updates for {store} are temporarily unavailable.', { store: 'Ubisoft Store' })))
     assert.doesNotMatch(allStores.match(/<aside[^>]*data-campaign-availability[\s\S]*?<\/aside>/)?.[0] ?? '', /GOG/)
   }
 })

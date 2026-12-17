@@ -11,11 +11,6 @@ const storeCreatorCodes: Partial<Record<StoreSlug, StoreCreatorCode>> = {
     disclosure:
       'LoboDeals may earn from eligible purchases made with this code.',
   },
-  'ea-app': {
-    code: 'LOBOVOLK',
-    disclosure:
-      'LoboDeals may earn from eligible purchases made with this code.',
-  },
 }
 
 export function getStoreCreatorCode(

@@ -25,7 +25,7 @@ const platformPresentation = {
   pc: {
     href: '/pc',
     name: 'PC',
-    description: 'Official campaigns across eight PC game stores.',
+    description: 'Official campaigns across five PC game stores.',
     gradient: 'from-[#283747] via-[#202832] to-[#171717]',
   },
   nintendo: {

@@ -15,19 +15,18 @@ async function source(relativePath) {
   return readFile(path.join(root, relativePath), 'utf8')
 }
 
-test('Epic and EA are the only stores with approved creator codes', () => {
-  for (const slug of ['epic-games-store', 'ea-app']) {
-    assert.deepEqual(getStoreCreatorCode(slug), {
-      code: 'LOBOVOLK',
-      disclosure:
-        'LoboDeals may earn from eligible purchases made with this code.',
-    })
-  }
+test('Epic is the only store with an approved creator code', () => {
+  assert.deepEqual(getStoreCreatorCode('epic-games-store'), {
+    code: 'LOBOVOLK',
+    disclosure:
+      'LoboDeals may earn from eligible purchases made with this code.',
+  })
 
   for (const store of stores) {
-    if (['epic-games-store', 'ea-app'].includes(store.slug)) continue
+    if (store.slug === 'epic-games-store') continue
     assert.equal(getStoreCreatorCode(store.slug), null, store.slug)
   }
+  assert.equal(getStoreCreatorCode('ea-app'), null)
 })
 
 test('creator codes are discreetly limited to store profiles', async () => {
@@ -60,7 +59,7 @@ for (const [locale, label, disclosure] of [
     for (const store of stores) {
       const html = renderToStaticMarkup(createElement(StoreProfileHero, { locale, store }))
       const codeBlocks = [...html.matchAll(/<p\b[^>]*data-store-creator-code[^>]*>([\s\S]*?)<\/p>/g)]
-      if (!['epic-games-store', 'ea-app'].includes(store.slug)) {
+      if (store.slug !== 'epic-games-store') {
         assert.equal(codeBlocks.length, 0, store.slug)
         continue
       }
@@ -70,7 +69,6 @@ for (const [locale, label, disclosure] of [
       const outbound = [...html.matchAll(/<a\b[^>]*data-lobodeals-outbound="true"[^>]*>/g)]
       assert.equal(outbound.length, 1)
       assert.ok(outbound[0][0].includes(`href="${store.officialUrl}"`))
-      if (store.slug === 'ea-app') assert.equal(store.officialUrl, 'https://www.ea.com/games/library/pc-games')
       for (const attribute of ['data-analytics-surface="store_profile"', 'data-outbound-type="store"', `data-store-slug="${store.slug}"`, `data-store-name="${store.name}"`, 'data-link-mode="official"', 'rel="noopener noreferrer"']) {
         assert.ok(outbound[0][0].includes(attribute), attribute)
       }
@@ -78,17 +76,18 @@ for (const [locale, label, disclosure] of [
     }
   })
 
-  test(`${locale} EA Directory card and Sales filter do not display creator codes`, async () => {
+  test(`${locale} Epic Directory card and Sales filter do not display creator codes`, async () => {
     const { StoreCard } = await loadModule('components/store-card.tsx')
     const { SalesBrowser } = await loadModule('components/sales-browser.tsx')
-    const store = stores.find((item) => item.slug === 'ea-app')
+    const store = stores.find((item) => item.slug === 'epic-games-store')
     const card = renderToStaticMarkup(createElement(StoreCard, { locale, store }))
-    assert.ok(card.includes(`href="${locale === 'es' ? '/es' : ''}/services/ea-app"`))
+    assert.ok(card.includes(`href="${locale === 'es' ? '/es' : ''}/services/epic-games-store"`))
     const sales = renderToStaticMarkup(createElement(SalesBrowser, {
       locale, initialTime: Date.parse('2026-11-29T04:00:00Z'),
       stores, campaigns: [], availability: [], sourceUnavailable: false,
     }))
-    assert.ok(sales.includes('<option value="ea-app">EA app</option>'))
+    assert.ok(sales.includes('<option value="epic-games-store">Epic Games Store</option>'))
+    assert.doesNotMatch(sales, /value="ea-app"/)
     for (const html of [card, sales]) {
       assert.doesNotMatch(html, /LOBOVOLK|data-store-creator-code|Creator code:|Código de creador:/)
     }

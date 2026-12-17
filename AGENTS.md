@@ -18,6 +18,24 @@ Addendum (13 September 2026): English at existing unprefixed URLs; neutral
 Latin American Spanish under /es. English remains the primary SEO surface;
 Spanish follows SEO Phase A. Collaboration with Johan is Spanish.
 
+## Later decisions by Johan (17 December 2026)
+
+Johan's explicit decisions outrank the documents above; they are his own
+earlier decisions and he may change them. When a request conflicts with them,
+explain the conflict, then follow his call and record it here.
+
+- Goal: organic traffic first, then display-ad revenue.
+- EA app, Battle.net and Rockstar Store are retired. Between 26 Aug and
+  17 Dec 2026 they produced 0, 2 and 0 campaigns. Their profiles return 301
+  to `/pc`. Their backend rows stay stored but are never dispatched or
+  published.
+- A campaign without an official end boundary is published only while the
+  monitor keeps confirming it (last 24 hours).
+- Home order is the published Sales-first baseline: header, Live now campaign
+  carousel, Explore by Platform, Upcoming, PC store profiles, footer.
+- Process: implement, run tests, lint and build, show the diff, then commit and
+  push on Johan's explicit ok. No formal gate ceremony.
+
 ## Approved product
 
 LoboDeals is a LoboVolk brand with two public functions:
@@ -28,7 +46,7 @@ LoboDeals is a LoboVolk brand with two public functions:
 
 The tracked market is the United States. The audience is international, with English and Spanish public UI.
 
-The ten canonical stores are:
+The seven canonical stores are:
 
 1. PlayStation Store
 2. Nintendo eShop
@@ -36,10 +54,7 @@ The ten canonical stores are:
 4. Steam
 5. Epic Games Store
 6. GOG
-7. EA app
-8. Ubisoft Store
-9. Battle.net
-10. Rockstar Store
+7. Ubisoft Store
 
 Xbox Store is one canonical store projected onto both PC and Xbox.
 A campaign belongs primarily to one canonical store; platform pages are
@@ -98,8 +113,8 @@ compact, and dense, without SaaS, storefront, price-tracker, or carousel
 dependence. Official campaign artwork is optional enhancement only; the
 designed store-identity fallback remains required.
 
-Required home order: sticky header, hero, Explore by Platform, Live now,
-Upcoming, footer.
+Required home order: sticky header, Live now campaign carousel, Explore by
+Platform, Upcoming, PC store profiles, footer.
 
 PC contains Official Stores, Live now, and Upcoming. PlayStation, Nintendo, and
 Xbox are single-store ecosystems: their platform pages integrate the objective
@@ -122,7 +137,9 @@ Campaign time rules:
 The frontend stays decoupled from persistence through `lib/sales-source.ts` and
 does not use the Supabase SDK. The approved Sales backend has two new tables,
 `sales_campaigns` and `sales_source_health`, plus one Edge Function,
-`campaign-monitoring`, with exactly one adapter per canonical store. It may
+`campaign-monitoring`, with exactly one adapter per canonical store (the
+retired EA app, Battle.net and Rockstar adapters remain in code but are not
+dispatched). It may
 write only those two tables. Never reuse legacy catalog, pricing, ingestion, or
 user tables for Sales.
 
@@ -134,7 +151,7 @@ do not substitute a third party, a manual registry, or synthetic data.
 
 Those scheduler gates closed on 26 August 2026. The single active job
 `campaign-monitoring-every-4-hours` runs at `0 */4 * * *` and must continue to
-invoke all ten adapters. A blocked adapter is retried every cycle and is never
+invoke all seven active adapters. A blocked adapter is retried every cycle and is never
 filtered out of scheduling.
 
 ## Current infrastructure and security boundaries

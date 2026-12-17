@@ -25,14 +25,15 @@ async function feed(campaigns) {
     if(saved.key === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; else process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=saved.key
   }
 }
-test('public loader excludes suspended GOG before grouping/counts and preserves all nine peers',async()=>{
-  const others=STORE_SLUGS.filter(s=>s!=='gog').map(s=>row(s,null))
-  const result=await feed([...others,row('gog',false,'hidden'),row('gog',true,'recovered')])
+test('public loader excludes suspended GOG before grouping/counts and preserves all published peers',async()=>{
+  const retired=['ea-app','battle-net','rockstar-store']
+  const others=STORE_SLUGS.filter(s=>s!=='gog'&&!retired.includes(s)).map(s=>row(s,null))
+  const result=await feed([...others,...retired.map(s=>row(s,null)),row('gog',false,'hidden'),row('gog',true,'recovered')])
   assert.equal(result.sourceUnavailable,false)
   assert.deepEqual(result.campaigns.map(c=>c.id),[...others.map(c=>c.campaign_key),'recovered-fixture'])
   const {groupPublicCampaigns}=await loadModule('lib/public-sales-runtime.ts')
   const grouped=groupPublicCampaigns(result.campaigns,STORE_SLUGS.map(slug=>({slug,name:slug})),new Date('2026-11-14T12:00:00Z'))
-  assert.equal(grouped.live.length,10)
+  assert.equal(grouped.live.length,7)
   assert.equal(JSON.stringify(result.campaigns).includes('gog_publication'),false,'No internal evidence in public campaign props')
 })
 test('existing NULL/missing metadata preserves bootstrap; false does not become a fake expired campaign',async()=>{

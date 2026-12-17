@@ -16,12 +16,12 @@ async function source(relativePath) {
   return readFile(path.join(root, relativePath), 'utf8')
 }
 
-test('seven independent profiles use one shared compact LoboDeals-first header while the registry remains ten stores', async () => {
+test('four independent profiles use one shared compact LoboDeals-first header while the registry holds seven stores', async () => {
   const page = await source('components/store-profile-page.tsx')
   const hero = await source('components/store-profile-hero.tsx')
 
-  assert.equal(storeStaticParams.length, 10)
-  assert.equal(storeProfileStaticParams.length, 7)
+  assert.equal(storeStaticParams.length, 7)
+  assert.equal(storeProfileStaticParams.length, 4)
   assert.deepEqual(
     storeStaticParams.map(({ slug }) => slug),
     stores.map(({ slug }) => slug)
@@ -32,13 +32,10 @@ test('seven independent profiles use one shared compact LoboDeals-first header w
       'steam',
       'epic-games-store',
       'gog',
-      'ea-app',
       'ubisoft-store',
-      'battle-net',
-      'rockstar-store',
     ]
   )
-  assert.equal(Object.keys(storeVisualTreatments).length, 10)
+  assert.equal(Object.keys(storeVisualTreatments).length, 7)
   assert.match(page, /return storeProfileStaticParams/)
   assert.match(page, /<StoreProfileHero locale=\{locale\} store=\{store\} \/>/)
   assert.match(hero, /data-store-profile-hero=\{store\.slug\}/)
@@ -93,9 +90,8 @@ test('store availability state keeps one notice and preserves confirmed campaign
   assert.doesNotMatch(page, /Current campaign availability cannot be confirmed|Upcoming campaign availability cannot be confirmed/)
 })
 
-test('Xbox Store keeps its canonical internal entity and Rockstar uses the shared original identity', async () => {
+test('Xbox Store keeps its canonical internal entity and retired stores have no identity', async () => {
   const microsoft = stores.find(({ slug }) => slug === 'microsoft-store')
-  const rockstar = stores.find(({ slug }) => slug === 'rockstar-store')
   const logo = await source('components/store-identity.tsx')
 
   assert.equal(microsoft?.name, 'Xbox Store')
@@ -108,9 +104,8 @@ test('Xbox Store keeps its canonical internal entity and Rockstar uses the share
   )
   assert.equal(storeStaticParams.some(({ slug }) => slug === 'xbox-store'), false)
 
-  assert.equal(rockstar.name, 'Rockstar Store')
-  assert.doesNotMatch(logo, /data-rockstar-store-lockup/)
-  assert.match(storeVisualTreatments['rockstar-store'].surface, /72500f/)
+  assert.doesNotMatch(logo, /'rockstar-store'|'battle-net'|'ea-app'/)
+  assert.equal(storeVisualTreatments['rockstar-store'], undefined)
 })
 
 test('approved Home, Sales, platform, and campaign contracts remain shared', async () => {

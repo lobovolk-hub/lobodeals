@@ -10,9 +10,9 @@ const { PlatformCard } = await loadModule('components/platform-card.tsx')
 const { CampaignArtwork } = await loadModule('components/campaign-artwork.tsx')
 const { stores, getStoreBySlug } = await loadModule('lib/stores.ts')
 const render = (component, props) => renderToStaticMarkup(createElement(component, props))
-const names = ['PlayStation Store', 'Nintendo eShop', 'Xbox Store', 'Steam', 'Epic Games Store', 'GOG', 'EA app', 'Ubisoft Store', 'Battle.net', 'Rockstar Store']
+const names = ['PlayStation Store', 'Nintendo eShop', 'Xbox Store', 'Steam', 'Epic Games Store', 'GOG', 'Ubisoft Store']
 
-test('ten unchanged official names share text identities in every variant', () => {
+test('seven unchanged official names share text identities in every variant', () => {
   assert.deepEqual(stores.map(store => store.name), names)
   for (const store of stores) {
     assert.equal(Object.hasOwn(store, 'logo'), false)
@@ -36,7 +36,7 @@ test('unknown identity uses its supplied name and the neutral treatment', () => 
 
 test('PC is a separate neutral platform in both languages, never Steam', async () => {
   assert.equal(getStoreBySlug('pc'), undefined)
-  assert.equal(stores.length, 10)
+  assert.equal(stores.length, 7)
   assert.match(render(PCIdentity, {}), /data-identity="pc"/)
   for (const locale of ['en', 'es']) {
     const html = render(PlatformCard, { platform: 'pc', locale })

@@ -89,7 +89,7 @@ test('platform cards and Xbox identity remain visible alongside the intro', asyn
 
   assert.doesNotMatch(platform, /Official stores/i)
   assert.match(platform, /<PCIdentity/)
-  assert.match(platform, /eight PC game stores/)
+  assert.match(platform, /five PC game stores/)
   assert.match(stores, /name: 'Xbox Store'/)
   assert.doesNotMatch(`${hero}\n${platform}`, /United States|US market scope/i)
 })

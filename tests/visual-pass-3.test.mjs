@@ -25,7 +25,7 @@ test('platform cards share one hierarchy and remove the redundant label', async 
   assert.ok(platform.indexOf('presentation.description') < platform.indexOf('View platform'))
   assert.match(platform, /platformStores\.length/)
   assert.match(platform, /<PCIdentity/)
-  assert.match(platform, /eight PC game stores/)
+  assert.match(platform, /five PC game stores/)
 })
 
 test('Xbox Store keeps its canonical entity and former asset provenance', async () => {

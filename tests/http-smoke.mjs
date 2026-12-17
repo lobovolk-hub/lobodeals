@@ -143,10 +143,7 @@ try {
     '/services/steam',
     '/services/epic-games-store',
     '/services/gog',
-    '/services/ea-app',
     '/services/ubisoft-store',
-    '/services/battle-net',
-    '/services/rockstar-store',
   ]
 
   for (const route of currentRoutes) {
@@ -162,6 +159,12 @@ try {
     ['/services/playstation-store', '/playstation'],
     ['/services/nintendo-eshop', '/nintendo'],
     ['/services/microsoft-store', '/xbox'],
+    ['/services/ea-app', '/pc'],
+    ['/services/battle-net', '/pc'],
+    ['/services/rockstar-store', '/pc'],
+    ['/es/services/ea-app', '/es/pc'],
+    ['/es/services/battle-net', '/es/pc'],
+    ['/es/services/rockstar-store', '/es/pc'],
   ])
 
   for (const [source, destination] of redirects) {
@@ -201,18 +204,9 @@ try {
       'https://lobodeals.com/services/epic-games-store',
     ],
     ['/services/gog', 'https://lobodeals.com/services/gog'],
-    ['/services/ea-app', 'https://lobodeals.com/services/ea-app'],
     [
       '/services/ubisoft-store',
       'https://lobodeals.com/services/ubisoft-store',
-    ],
-    [
-      '/services/battle-net',
-      'https://lobodeals.com/services/battle-net',
-    ],
-    [
-      '/services/rockstar-store',
-      'https://lobodeals.com/services/rockstar-store',
     ],
   ])
 
@@ -236,10 +230,7 @@ try {
     ['/services/steam', 'Steam Sales — Live & Upcoming'],
     ['/services/epic-games-store', 'Epic Games Store Sales — Live & Upcoming'],
     ['/services/gog', 'GOG Sales — Live & Upcoming'],
-    ['/services/ea-app', 'EA app Sales — Live & Upcoming'],
     ['/services/ubisoft-store', 'Ubisoft Store Sales — Live & Upcoming'],
-    ['/services/battle-net', 'Battle.net Sales — Live & Upcoming'],
-    ['/services/rockstar-store', 'Rockstar Store Sales — Live & Upcoming'],
   ])
 
   for (const [route, expectedTitle] of socialTitles) {
@@ -344,7 +335,7 @@ try {
   }
   const sitemap = await fetchRoute(baseUrl, '/sitemap.xml', { 'accept-language': 'es' })
   assert.equal(sitemap.response.status, 200)
-  assert.equal((sitemap.body.match(/<loc>/g) || []).length, 14)
+  assert.equal((sitemap.body.match(/<loc>/g) || []).length, 11)
   assert.doesNotMatch(sitemap.body, /lobodeals\.com\/es(?:<|\/)/)
   const robots = await fetchRoute(baseUrl, '/robots.txt', { 'accept-language': 'es' })
   assert.equal(robots.response.status, 200)
@@ -363,5 +354,5 @@ assert.equal(
 )
 
 console.log(
-  'HTTP smoke passed: 14 EN + 14 ES routes, 4 exact redirects, 17 real 404s, 14 EN canonicals, ES noindex/no canonical, V2 OG/Twitter, 9 root negotiation scenarios + 6 explicit/history requests, sitemap/robots, and no NoFallbackError. Approved Spanish copy has no pending markers.'
+  'HTTP smoke passed: 11 EN + 11 ES routes, 10 exact redirects, 17 real 404s, 11 EN canonicals, ES noindex/no canonical, V2 OG/Twitter, 9 root negotiation scenarios + 6 explicit/history requests, sitemap/robots, and no NoFallbackError. Approved Spanish copy has no pending markers.'
 )

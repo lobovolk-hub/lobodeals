@@ -48,10 +48,10 @@ test('approved Spanish copy remains exact', () => {
   assert.equal(t('es', 'Upcoming'), 'Próximamente')
 })
 
-test('14 canonical English routes have exactly 14 idempotent Spanish equivalents', () => {
-  assert.equal(englishPublicRoutes.length, 14)
+test('11 canonical English routes have exactly 11 idempotent Spanish equivalents', () => {
+  assert.equal(englishPublicRoutes.length, 11)
   const spanish = englishPublicRoutes.map((route) => localizedHref(route, 'es'))
-  assert.equal(new Set(spanish).size, 14)
+  assert.equal(new Set(spanish).size, 11)
   englishPublicRoutes.forEach((route, index) => {
     assert.equal(localizedHref(spanish[index], 'en'), route)
     assert.equal(localizedHref(spanish[index], 'es'), spanish[index])
@@ -65,9 +65,9 @@ test('14 canonical English routes have exactly 14 idempotent Spanish equivalents
   }
 })
 
-test('only seven independent profiles are eligible in either language', () => {
-  assert.equal(storeProfileStaticParams.length, 7)
-  for (const slug of ['playstation-store', 'nintendo-eshop', 'microsoft-store', 'not-a-store']) {
+test('only four independent profiles are eligible in either language', () => {
+  assert.equal(storeProfileStaticParams.length, 4)
+  for (const slug of ['playstation-store', 'nintendo-eshop', 'microsoft-store', 'ea-app', 'battle-net', 'rockstar-store', 'not-a-store']) {
     assert.equal(isPublicPath(`/es/services/${slug}`), false)
     assert.equal(resolveLanguage(`/es/services/${slug}`, 'es', 'es-PE'), null)
   }
@@ -155,7 +155,7 @@ test('each metadata route keeps EN canonical, ES noindex/no canonical and V2 soc
 
 test('sitemap remains English-only, robots allows crawlers, root SSR reads validated path locale', async () => {
   const { default: sitemap } = await loadModule('app/sitemap.ts')
-  assert.equal(sitemap().length, 14)
+  assert.equal(sitemap().length, 11)
   assert.ok(sitemap().every(({ url }) => !new URL(url).pathname.startsWith('/es')))
   const { default: robots } = await loadModule('app/robots.ts')
   assert.equal(robots().rules.allow, '/')
@@ -217,7 +217,7 @@ test('rendered Home and profile links preserve the selected language', async () 
   const steam = stores.find((store) => store.slug === 'steam')
   assert.match(renderToStaticMarkup(createElement(StoreProfileHero, { store: steam, locale: 'es' })), /href="\/es\/pc"/)
   assert.match(renderToStaticMarkup(createElement(StoreCard, { store: steam, locale: 'es' })), /href="\/es\/services\/steam"/)
-  assert.equal(stores.length, 10)
+  assert.equal(stores.length, 7)
   assert.equal(stores.filter((store) => store.name === 'Xbox Store').length, 1)
 })
 

@@ -126,9 +126,10 @@ test('public loader preserves NULL bootstrap and uses one snapshot read', async 
   assert.equal(calls.filter(url => url.includes('/rest/v1/')).length, 1)
 })
 
-test('public loader filters mismatch and NULL members but keeps dedicated landings and other nine stores', async () => {
+test('public loader filters mismatch and NULL members but keeps dedicated landings and other published stores', async () => {
   const { STORE_SLUGS } = await import('../supabase/functions/campaign-monitoring/_shared/types.ts')
-  const others = STORE_SLUGS.filter(slug => slug !== 'epic-games-store').map(slug => row({
+  const retired = ['ea-app', 'battle-net', 'rockstar-store']
+  const others = STORE_SLUGS.filter(slug => slug !== 'epic-games-store' && !retired.includes(slug)).map(slug => row({
     campaign_key: `${slug}-test`, store_slug: slug, source_uid: `${slug}:sale`,
   }))
   const { result } = await feed({ epic_public_scan_generation: '2', campaigns: [

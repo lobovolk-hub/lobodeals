@@ -43,7 +43,7 @@ export default function AboutPage({ locale = 'en' }: { locale?: Locale }) {
           <div className="grid gap-2 py-5 sm:grid-cols-[9rem_1fr] sm:gap-6">
             <dt className="font-semibold text-white">{t(locale, "Directory")}</dt>
             <dd className="leading-7 text-[#aaa8a4]">
-              {t(locale, "Find the ten official stores LoboDeals follows and the platforms where each store operates.")}
+              {t(locale, "Find the seven official stores LoboDeals follows and the platforms where each store operates.")}
             </dd>
           </div>
 

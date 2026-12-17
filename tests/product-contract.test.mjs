@@ -14,10 +14,7 @@ const approvedSlugs = [
   'steam',
   'epic-games-store',
   'gog',
-  'ea-app',
   'ubisoft-store',
-  'battle-net',
-  'rockstar-store',
 ]
 
 const independentProfileSlugs = approvedSlugs.filter(
@@ -129,12 +126,12 @@ test('package exposes only the simple frontend workflow and used dependencies', 
   assert.equal(dependencyNames.includes('react-dom'), true)
 })
 
-test('registry contains exactly the ten canonical stores with unique slugs', async () => {
+test('registry contains exactly the seven canonical stores with unique slugs', async () => {
   const { stores } = await loadStores()
   const slugs = stores.map((store) => store.slug)
 
-  assert.equal(stores.length, 10)
-  assert.equal(new Set(slugs).size, 10)
+  assert.equal(stores.length, 7)
+  assert.equal(new Set(slugs).size, 7)
   assert.deepEqual(slugs, approvedSlugs)
 
   const canonicalStoreIdentities = stores.map((store) =>
@@ -165,11 +162,9 @@ test('registry contains exactly the ten canonical stores with unique slugs', asy
   }
 })
 
-test('Xbox Store is one canonical store across PC and Xbox and Rockstar is present', async () => {
+test('Xbox Store is one canonical store across PC and Xbox and retired stores are absent', async () => {
   const { getStoreBySlug, getStoresByPlatform, stores } = await loadStores()
   const xboxStore = getStoreBySlug('microsoft-store')
-  const eaApp = getStoreBySlug('ea-app')
-  const rockstar = getStoreBySlug('rockstar-store')
 
   assert.equal(xboxStore.name, 'Xbox Store')
   assert.deepEqual(xboxStore.platforms, ['pc', 'xbox'])
@@ -182,16 +177,13 @@ test('Xbox Store is one canonical store across PC and Xbox and Rockstar is prese
     1
   )
   assert.equal(getStoresByPlatform('xbox').length, 1)
-  assert.equal(getStoresByPlatform('pc').length, 8)
+  assert.equal(getStoresByPlatform('pc').length, 5)
   assert.equal(getStoresByPlatform('playstation').length, 1)
   assert.equal(getStoresByPlatform('nintendo').length, 1)
 
-  assert.equal(eaApp.name, 'EA app')
-  assert.equal(eaApp.officialUrl, 'https://www.ea.com/games/library/pc-games')
-
-  assert.equal(rockstar.name, 'Rockstar Store')
-  assert.deepEqual(rockstar.platforms, ['pc'])
-  assert.equal(rockstar.name, 'Rockstar Store')
+  for (const slug of ['ea-app', 'battle-net', 'rockstar-store']) {
+    assert.equal(getStoreBySlug(slug), undefined, slug)
+  }
 })
 
 test('own-brand assets remain available', async () => {
@@ -257,7 +249,7 @@ test('public route implementations match the approved surface', async () => {
   }
 })
 
-test('only the four approved exact 301 redirects are configured', async () => {
+test('only the approved exact 301 redirects are configured', async () => {
   const require = createRequire(import.meta.url)
   const loadConfig = require('next/dist/server/config').default
   const { PHASE_PRODUCTION_SERVER } = require('next/constants')
@@ -287,6 +279,10 @@ test('only the four approved exact 301 redirects are configured', async () => {
       destination: '/xbox',
       statusCode: 301,
     },
+    ...['ea-app', 'battle-net', 'rockstar-store'].flatMap((slug) => [
+      { source: '/services/' + slug, destination: '/pc', statusCode: 301 },
+      { source: '/es/services/' + slug, destination: '/es/pc', statusCode: 301 },
+    ]),
   ])
 
   for (const redirect of redirects) {
@@ -335,7 +331,7 @@ test('robots allows the public site without masking retired routes', async () =>
   assert.match(robots.sitemap, /\/sitemap\.xml$/)
 })
 
-test('seven independent store profiles are static, reject unknown slugs, and contain campaign sections', async () => {
+test('four independent store profiles are static, reject unknown slugs, and contain campaign sections', async () => {
   const { storeProfileStaticParams } = await loadStores()
   const routeSource = await readFile(
     path.join(root, 'components/store-profile-page.tsx'),

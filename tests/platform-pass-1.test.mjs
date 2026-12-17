@@ -46,7 +46,7 @@ test('platform hero keeps the approved rich shared visual baseline without assig
 
 test('platform store counts and campaign projections remain exact', () => {
   assert.equal(getStoresByPlatform('playstation').length, 1)
-  assert.equal(getStoresByPlatform('pc').length, 8)
+  assert.equal(getStoresByPlatform('pc').length, 5)
   assert.equal(getStoresByPlatform('nintendo').length, 1)
   assert.equal(getStoresByPlatform('xbox').length, 1)
   assert.deepEqual(
@@ -62,7 +62,7 @@ test('store cards are compact LoboDeals-first directory entries with canonical d
   const microsoft = stores.find((store) => store.slug === 'microsoft-store')
   const steam = stores.find((store) => store.slug === 'steam')
 
-  assert.equal(Object.keys(storeVisualTreatments).length, 10)
+  assert.equal(Object.keys(storeVisualTreatments).length, 7)
   assert.equal((card.match(/<Link\b/g) || []).length, 1)
   assert.match(card, /href=\{localizedHref\(getStorePublicHref\(store\), locale\)\}/)
   assert.equal(getStorePublicHref(playstation), '/playstation')
@@ -94,13 +94,11 @@ test('Xbox Store keeps one canonical internal entity across PC and Xbox', () => 
   assert.match(storeVisualTreatments['microsoft-store'].surface, /155b32/)
 })
 
-test('Rockstar keeps its restrained warm visual token without an official lockup', async () => {
-  const logo = await source('components/store-identity.tsx')
-  const rockstar = stores.find((store) => store.slug === 'rockstar-store')
-
-  assert.equal(rockstar.name, 'Rockstar Store')
-  assert.doesNotMatch(logo, /data-rockstar-store-lockup/)
-  assert.match(storeVisualTreatments['rockstar-store'].surface, /72500f/)
+test('retired stores have no visual treatment', () => {
+  for (const slug of ['ea-app', 'battle-net', 'rockstar-store']) {
+    assert.equal(stores.some((store) => store.slug === slug), false, slug)
+    assert.equal(storeVisualTreatments[slug], undefined, slug)
+  }
 })
 
 test('platform availability only reports affected stores included in that platform', () => {

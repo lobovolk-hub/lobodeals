@@ -9,10 +9,7 @@ const descriptionKeys: Record<string, MessageKey> = {
   "steam": "Valve’s official digital PC store for games and downloadable content.",
   "epic-games-store": "Epic Games’ official digital PC store for games and add-on content.",
   "gog": "GOG’s digital PC store, with a focus on DRM-free games.",
-  "ea-app": "Electronic Arts’ official PC app and destination for EA games.",
-  "ubisoft-store": "Ubisoft’s official digital PC store for its games and downloadable content.",
-  "battle-net": "Blizzard’s official digital store for Battle.net games and expansions.",
-  "rockstar-store": "Rockstar Games’ official store for its PC games and related digital content."
+  "ubisoft-store": "Ubisoft’s official digital PC store for its games and downloadable content."
 }
 
 export function localizedStoreDescription(locale: Locale, store: Store): string {

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { saleSeriesRoutes, storeCalendarRoutes } from '@/lib/sale-series'
 import { storeProfileStaticParams } from '@/lib/stores'
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://lobodeals.com').replace(
@@ -15,6 +16,8 @@ const routes = [
   '/nintendo',
   '/xbox',
   ...storeProfileStaticParams.map(({ slug }) => `/services/${slug}`),
+  ...storeCalendarRoutes,
+  ...saleSeriesRoutes,
 ]
 
 export default function sitemap(): MetadataRoute.Sitemap {

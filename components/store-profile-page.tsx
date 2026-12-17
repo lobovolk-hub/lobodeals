@@ -5,6 +5,7 @@ import { localizedStoreDescription } from '@/lib/store-copy'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { CampaignSections } from '@/components/campaign-sections'
+import { SaleCalendarLinks } from '@/components/sale-calendar-parts'
 import { createPageMetadata } from '@/lib/seo'
 import { StoreProfileHero } from '@/components/store-profile-hero'
 import {
@@ -87,6 +88,7 @@ export default async function StoreProfilePage({ params, locale = 'en' }: StoreP
           sourceUnavailable: salesFeed.sourceUnavailable,
         }}
       />
+      <SaleCalendarLinks locale={locale} stores={[store]} />
     </main>
   )
 }

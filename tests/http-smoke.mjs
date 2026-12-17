@@ -144,6 +144,10 @@ try {
     '/services/epic-games-store',
     '/services/gog',
     '/services/ubisoft-store',
+    '/sales/steam',
+    '/sales/xbox',
+    '/sales/steam/winter-sale',
+    '/sales/epic/mega-sale',
   ]
 
   for (const route of currentRoutes) {
@@ -183,6 +187,9 @@ try {
     '/us/playstation/saros',
     '/services/unknown-store',
     '/services/microsoft-xbox-store',
+    '/sales/not-a-store',
+    '/sales/steam/black-friday',
+    '/sales/steam/winter-sale/extra',
   ]
 
   for (const route of retiredRoutes) {
@@ -208,6 +215,10 @@ try {
       '/services/ubisoft-store',
       'https://lobodeals.com/services/ubisoft-store',
     ],
+    ['/sales/steam', 'https://lobodeals.com/sales/steam'],
+    ['/sales/xbox', 'https://lobodeals.com/sales/xbox'],
+    ['/sales/steam/winter-sale', 'https://lobodeals.com/sales/steam/winter-sale'],
+    ['/sales/epic/mega-sale', 'https://lobodeals.com/sales/epic/mega-sale'],
   ])
 
   for (const [route, expectedCanonical] of canonicalRoutes) {
@@ -231,6 +242,8 @@ try {
     ['/services/epic-games-store', 'Epic Games Store Sales — Live & Upcoming'],
     ['/services/gog', 'GOG Sales — Live & Upcoming'],
     ['/services/ubisoft-store', 'Ubisoft Store Sales — Live & Upcoming'],
+    ['/sales/steam', 'Steam Sale Calendar — Upcoming & Past Sales'],
+    ['/sales/xbox', 'Xbox Store Sale Calendar — Upcoming & Past Sales'],
   ])
 
   for (const [route, expectedTitle] of socialTitles) {
@@ -294,7 +307,7 @@ try {
     assert.doesNotMatch(body, /PENDIENTE|APPROVED STRING REQUIRED/, route)
   }
 
-  const invalidSpanishRoutes = ['/es/services/playstation-store', '/es/services/nintendo-eshop', '/es/services/microsoft-store', '/es/services/not-a-store', '/es/catalog', '/es/not-found.html', '/es/es/sales', '/en/sales']
+  const invalidSpanishRoutes = ['/es/services/playstation-store', '/es/services/nintendo-eshop', '/es/services/microsoft-store', '/es/services/not-a-store', '/es/catalog', '/es/not-found.html', '/es/es/sales', '/en/sales', '/es/sales/ea']
   for (const route of invalidSpanishRoutes) {
     const { response, body } = await fetchRoute(baseUrl, route, { cookie: 'lobodeals_language=es', 'accept-language': 'es' })
     assert.equal(response.status, 404, route)
@@ -335,7 +348,7 @@ try {
   }
   const sitemap = await fetchRoute(baseUrl, '/sitemap.xml', { 'accept-language': 'es' })
   assert.equal(sitemap.response.status, 200)
-  assert.equal((sitemap.body.match(/<loc>/g) || []).length, 11)
+  assert.equal((sitemap.body.match(/<loc>/g) || []).length, 37)
   assert.doesNotMatch(sitemap.body, /lobodeals\.com\/es(?:<|\/)/)
   const robots = await fetchRoute(baseUrl, '/robots.txt', { 'accept-language': 'es' })
   assert.equal(robots.response.status, 200)
@@ -354,5 +367,5 @@ assert.equal(
 )
 
 console.log(
-  'HTTP smoke passed: 11 EN + 11 ES routes, 10 exact redirects, 17 real 404s, 11 EN canonicals, ES noindex/no canonical, V2 OG/Twitter, 9 root negotiation scenarios + 6 explicit/history requests, sitemap/robots, and no NoFallbackError. Approved Spanish copy has no pending markers.'
+  'HTTP smoke passed: 15 EN + 15 ES routes, 10 exact redirects, 21 real 404s, 15 EN canonicals, ES noindex/no canonical, V2 OG/Twitter, 9 root negotiation scenarios + 6 explicit/history requests, sitemap/robots, and no NoFallbackError. Approved Spanish copy has no pending markers.'
 )

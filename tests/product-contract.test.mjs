@@ -4,6 +4,7 @@ import { access, readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import test from 'node:test'
 import ts from 'typescript'
+import { loadModule } from './helpers/load-module.mjs'
 
 const root = process.cwd()
 
@@ -220,6 +221,8 @@ test('public route implementations match the approved surface', async () => {
     'app/es/page.tsx',
     'app/es/pc/page.tsx',
     'app/es/playstation/page.tsx',
+    'app/es/sales/[store]/[series]/page.tsx',
+    'app/es/sales/[store]/page.tsx',
     'app/es/sales/page.tsx',
     'app/es/services/[slug]/page.tsx',
     'app/es/xbox/page.tsx',
@@ -227,6 +230,8 @@ test('public route implementations match the approved surface', async () => {
     'app/page.tsx',
     'app/pc/page.tsx',
     'app/playstation/page.tsx',
+    'app/sales/[store]/[series]/page.tsx',
+    'app/sales/[store]/page.tsx',
     'app/sales/page.tsx',
     'app/services/[slug]/page.tsx',
     'app/xbox/page.tsx',
@@ -291,18 +296,8 @@ test('only the approved exact 301 redirects are configured', async () => {
 })
 
 test('sitemap contains only current canonical routes', async () => {
-  const storesUrl = await storesModuleUrlPromise
-  const source = await readFile(path.join(root, 'app/sitemap.ts'), 'utf8')
-  const transpiled = transpileTypeScript(source, 'app/sitemap.ts')
-  const linked = transpiled.replace(
-    /from ['"]@\/lib\/stores['"]/,
-    "from '" + storesUrl + "'"
-  )
-
-  assert.notEqual(linked, transpiled)
-
-  const sitemapModule = await import(toModuleUrl(linked))
-  const paths = sitemapModule.default().map((entry) => new URL(entry.url).pathname)
+  const { default: sitemap } = await loadModule('app/sitemap.ts')
+  const paths = sitemap().map((entry) => new URL(entry.url).pathname)
   const expectedPaths = [
     '/',
     '/sales',
@@ -312,6 +307,15 @@ test('sitemap contains only current canonical routes', async () => {
     '/nintendo',
     '/xbox',
     ...independentProfileSlugs.map((slug) => '/services/' + slug),
+    ...['playstation', 'nintendo', 'xbox', 'steam', 'epic', 'gog', 'ubisoft'].map((slug) => '/sales/' + slug),
+    ...[
+      'steam/winter-sale', 'steam/summer-sale', 'steam/spring-sale', 'steam/autumn-sale', 'steam/next-fest', 'steam/scream',
+      'epic/mega-sale', 'epic/holiday-sale', 'epic/black-friday-sale', 'epic/halloween-sale',
+      'playstation/days-of-play', 'playstation/black-friday', 'playstation/end-of-year-deals',
+      'xbox/black-friday-sale', 'xbox/game-awards-sale',
+      'gog/winter-sale', 'gog/summer-sale', 'gog/black-friday',
+      'ubisoft/winter-sale',
+    ].map((slug) => '/sales/' + slug),
   ]
 
   assert.deepEqual(paths, expectedPaths)

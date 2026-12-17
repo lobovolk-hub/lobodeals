@@ -4,6 +4,7 @@ import {
   type OfficialCampaign,
 } from './sales'
 import type { SalesAvailability } from './sales-availability'
+import { toHistoryCampaign, type HistoryCampaign } from './sale-calendar'
 import { getStoreBySlug, type StoreSlug } from './stores'
 import {
   isEpicSnapshotMember,
@@ -210,5 +211,39 @@ export async function loadSalesFeed(): Promise<SalesFeed> {
     availability: availabilityResult.availability,
     sourceUnavailable:
       campaignResult.unavailable || availabilityResult.unavailable,
+  }
+}
+
+export type SalesHistory = Readonly<{
+  campaigns: readonly HistoryCampaign[]
+  unavailable: boolean
+}>
+
+/**
+ * Read-only history for store calendars and recurring-sale pages. A failed
+ * read yields no history (never synthetic rows); invalid rows are dropped.
+ */
+export async function loadSalesHistory(): Promise<SalesHistory> {
+  const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  if (!baseUrl || !publishableKey) return { campaigns: [], unavailable: true }
+
+  try {
+    const response = await fetch(`${baseUrl}/rest/v1/rpc/read_sales_public_history`, {
+      headers: { apikey: publishableKey },
+      next: { revalidate: 3600 },
+    })
+    if (!response.ok) {
+      console.error(`Sales history returned HTTP ${response.status}`)
+      return { campaigns: [], unavailable: true }
+    }
+    const payload: unknown = await response.json()
+    if (!Array.isArray(payload)) throw new TypeError('Invalid Sales history')
+    const campaigns = payload.map(toHistoryCampaign)
+      .filter((campaign): campaign is HistoryCampaign => campaign !== undefined)
+    return { campaigns, unavailable: false }
+  } catch (error) {
+    console.error('Sales history is unavailable', error instanceof Error ? error.message : 'unknown error')
+    return { campaigns: [], unavailable: true }
   }
 }

@@ -48,10 +48,10 @@ test('approved Spanish copy remains exact', () => {
   assert.equal(t('es', 'Upcoming'), 'Próximamente')
 })
 
-test('11 canonical English routes have exactly 11 idempotent Spanish equivalents', () => {
-  assert.equal(englishPublicRoutes.length, 11)
+test('37 canonical English routes have exactly 37 idempotent Spanish equivalents', () => {
+  assert.equal(englishPublicRoutes.length, 37)
   const spanish = englishPublicRoutes.map((route) => localizedHref(route, 'es'))
-  assert.equal(new Set(spanish).size, 11)
+  assert.equal(new Set(spanish).size, 37)
   englishPublicRoutes.forEach((route, index) => {
     assert.equal(localizedHref(spanish[index], 'en'), route)
     assert.equal(localizedHref(spanish[index], 'es'), spanish[index])
@@ -136,6 +136,9 @@ test('navigation preserves PC activation for profiles in both languages', () => 
   assert.equal(isCurrentRoute('/es/xbox', '/xbox'), true)
   assert.equal(isCurrentRoute('/es/xbox', '/pc'), false)
   assert.equal(isCurrentRoute('/es/services/not-a-store', '/pc'), false)
+  assert.equal(isCurrentRoute('/es/sales/steam/winter-sale', '/sales'), true)
+  assert.equal(isCurrentRoute('/sales/xbox', '/sales'), true)
+  assert.equal(isCurrentRoute('/sales/not-a-store', '/sales'), false)
 })
 
 test('each metadata route keeps EN canonical, ES noindex/no canonical and V2 social images', () => {
@@ -155,7 +158,7 @@ test('each metadata route keeps EN canonical, ES noindex/no canonical and V2 soc
 
 test('sitemap remains English-only, robots allows crawlers, root SSR reads validated path locale', async () => {
   const { default: sitemap } = await loadModule('app/sitemap.ts')
-  assert.equal(sitemap().length, 11)
+  assert.equal(sitemap().length, 37)
   assert.ok(sitemap().every(({ url }) => !new URL(url).pathname.startsWith('/es')))
   const { default: robots } = await loadModule('app/robots.ts')
   assert.equal(robots().rules.allow, '/')

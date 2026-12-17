@@ -3,6 +3,7 @@ import type { Locale } from '@/lib/locale'
 import { t } from '@/lib/i18n'
 import { CampaignSections } from '@/components/campaign-sections'
 import { PlatformHero } from '@/components/platform-hero'
+import { SaleCalendarLinks } from '@/components/sale-calendar-parts'
 import { SingleStoreSummary } from '@/components/single-store-summary'
 import { StoreCard } from '@/components/store-card'
 import {
@@ -85,6 +86,7 @@ export async function PlatformPage({ locale = 'en',  platform, name }: PlatformP
           sourceUnavailable: salesFeed.sourceUnavailable,
         }}
       />
+      <SaleCalendarLinks locale={locale} stores={platformStores} />
     </main>
   )
 }

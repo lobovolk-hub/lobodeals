@@ -8,9 +8,9 @@ export function proxy(request: NextRequest) {
   const headers = new Headers(request.headers)
   // Overwrite any caller-supplied value, including for unknown Spanish routes/404s.
   headers.set('x-lobodeals-locale', localeFromPath(pathname))
-  // Reject invalid profiles before Next streams the dynamic segment's error shell.
+  // Reject invalid profiles and calendars before Next streams the dynamic segment's error shell.
   // This is an internal rewrite to an unmatched 404, never a public redirect or alias.
-  if (/^\/services\/[^/]+$/.test(englishPath(pathname)) && !isPublicPath(pathname)) {
+  if (/^\/(?:services|sales)\/.+$/.test(englishPath(pathname)) && !isPublicPath(pathname)) {
     const notFound = request.nextUrl.clone()
     notFound.pathname = localeFromPath(pathname) === 'es' ? '/es/404' : '/404'
     notFound.search = ''

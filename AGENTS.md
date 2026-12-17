@@ -35,6 +35,13 @@ explain the conflict, then follow his call and record it here.
   carousel, Explore by Platform, Upcoming, PC store profiles, footer.
 - Process: implement, run tests, lint and build, show the diff, then commit and
   push on Johan's explicit ok. No formal gate ceremony.
+- SEO pages (this supersedes "no internal campaign detail pages"): one sale
+  calendar per store at `/sales/[store]` (live, upcoming, past 12 months) and
+  one evergreen page per big recurring sale at `/sales/[store]/[series]`
+  (`lib/sale-series.ts`). No page per individual campaign. Past campaigns show
+  official dates when published; otherwise the monitor's observed days,
+  labelled "Seen live on LoboDeals". History comes from the read-only RPC
+  `read_sales_public_history()`.
 
 ## Approved product
 
@@ -101,7 +108,7 @@ SEO transition:
 - `/catalog`, `/us/playstation/[slug]`, `/login`, `/profile`, `/tracked`, and
   `/auth/callback` return real 404 responses.
 - Do not add broad legacy redirects.
-- Do not add internal campaign detail pages.
+- Do not add a page per individual campaign (see the SEO pages decision above).
 - Sitemap output contains only current canonical public routes.
 - `robots` must not be used as a substitute for route removal and 404 behavior.
 
@@ -163,7 +170,8 @@ GTM when useful, and `NEXT_PUBLIC_SITE_URL`.
 
 The current Supabase application boundary consists of
 `public.sales_campaigns`, `public.sales_source_health`,
-`public.campaign_monitor_token_verifier()`, Edge Function
+`public.campaign_monitor_token_verifier()`, the public read RPCs
+`read_sales_public_snapshot()` and `read_sales_public_history()`, Edge Function
 `campaign-monitoring`, Vault secret `campaign_monitor_token`, and the single
 `campaign-monitoring-every-4-hours` cron job. Keep that boundary small. The
 frontend uses only `NEXT_PUBLIC_SUPABASE_URL` and

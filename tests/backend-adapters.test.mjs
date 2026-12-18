@@ -7295,3 +7295,54 @@ test('Battle.net preserves official Upcoming precision and ends known historical
     ].sort()
   )
 })
+
+test('Epic drops free-content hubs and promo banners that duplicate a campaign landing', async () => {
+  const holidayUrl = `${epicSalesUrl}/holiday-sale`
+  const extrasUrl = `${epicSalesUrl}/epic-extras`
+  const result = await runEpicGamesStoreAdapter({
+    now: new Date('2026-12-17T12:00:00Z'),
+    fetch: async (input) => {
+      const url = epicRequestedPublicUrl(input)
+      if (url === epicSalesUrl) {
+        return new Response(epicMain([
+          { __typename: 'StorefrontBreaker', title: 'Holiday Sale', description: 'Save up to 75% on select games.', link: { src: holidayUrl } },
+          { __typename: 'StorefrontBreaker', title: 'Epic Games Holiday Sale Is Here!', description: 'Save up to 75% on select games, DLC, and add-ons.', link: { src: holidayUrl } },
+          { __typename: 'StorefrontBreaker', title: 'Epic Extras', description: 'Free packs and perks during the Holiday Sale.', link: { src: extrasUrl } },
+        ]))
+      }
+      if (url === holidayUrl) {
+        return new Response(epicLanding({ title: 'Holiday Sale', description: 'Save up to 75% on select games. Ends January 7, 2027.' }))
+      }
+      if (url === extrasUrl) {
+        return new Response(epicLanding({
+          title: 'Epic Extras',
+          description: 'Unlock free cosmetic packs, exclusive perks and more with Epic Extras during Holiday Sale, available until January 7, 11am ET.',
+        }))
+      }
+      throw new Error(`Unexpected Epic URL: ${url}`)
+    },
+  })
+
+  assert.deepEqual(result.campaigns.map(({ name, officialUrl }) => [name, officialUrl]), [['Holiday Sale', holidayUrl]])
+})
+
+test('Epic keeps a sale landing that also mentions free games', async () => {
+  const campaignUrl = `${epicSalesUrl}/black-friday`
+  const result = await runEpicGamesStoreAdapter({
+    now: new Date('2026-11-25T12:00:00Z'),
+    fetch: async (input) => {
+      const url = epicRequestedPublicUrl(input)
+      if (url === epicSalesUrl) {
+        return new Response(epicMain([
+          { __typename: 'StorefrontBreaker', title: 'Black Friday', description: 'Shop the sale.', link: { src: campaignUrl } },
+        ]))
+      }
+      if (url === campaignUrl) {
+        return new Response(epicLanding({ title: 'Black Friday', description: 'Save up to 80% on games, plus free games every week.' }))
+      }
+      throw new Error(`Unexpected Epic URL: ${url}`)
+    },
+  })
+
+  assert.deepEqual(result.campaigns.map(({ name }) => name), ['Black Friday'])
+})

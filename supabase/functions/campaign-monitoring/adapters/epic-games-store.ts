@@ -37,6 +37,10 @@ const BREADTH_PATTERN =
 const FREE_OR_NON_DIGITAL_PATTERN =
   /\b(?:free games?|free-to-play|free to play|giveaways?|demos?|free weekends?|free play days?|hardware|consoles?|controllers?|headsets?|merch(?:andise)?|apparel)\b/i
 const DIGITAL_GAME_PATTERN = /\b(?:digital\s+)?(?:games?|titles?)\b/i
+// A landing that offers free content (packs, perks, trials) with no discount
+// evidence is a giveaway hub such as Epic Extras, not a sale campaign.
+const FREE_CONTENT_PATTERN = /\bfree\b|\bgiveaways?\b/i
+const DISCOUNT_EVIDENCE_PATTERN = /\b(?:save|savings|discounts?|discounted|off)\b|\d+\s?%/i
 const EPIC_ARTWORK_HOSTS = new Set([
   'cdn1.epicgames.com',
   'cdn2.unrealengine.com',
@@ -597,6 +601,14 @@ function excludedWithoutDigitalSale(name: string, text: string): boolean {
   )
 }
 
+function freeContentLanding(landing: Pick<LandingInfo, 'name' | 'text'>): boolean {
+  return (
+    !CAMPAIGN_PATTERN.test(landing.name) &&
+    FREE_CONTENT_PATTERN.test(landing.text) &&
+    !DISCOUNT_EVIDENCE_PATTERN.test(landing.text)
+  )
+}
+
 function qualifiesCampaignModule(
   text: string,
   landingUrl: string | null,
@@ -876,24 +888,26 @@ export const runEpicGamesStoreAdapter: StoreAdapter = async ({
       sourceUrl: SALES_URL,
       ...(candidate.artworkUrl ? { artworkUrl: candidate.artworkUrl } : {}),
     })
+  type Settled = Readonly<{ campaign: DetectedCampaign; fromLanding: boolean }>
   const settledCampaigns = await Promise.allSettled(
-    candidates.map(async (candidate): Promise<DetectedCampaign | null> => {
+    candidates.map(async (candidate): Promise<Settled | null> => {
       if (!candidate.landingUrl) {
         if (!candidate.name || candidate.timing.state === 'ended') return null
-        return campaignFromMain(candidate, candidate.name)
+        return { campaign: campaignFromMain(candidate, candidate.name), fromLanding: false }
       }
 
       let landing: LandingInfo
       try {
         landing = await loadLanding(candidate.landingUrl)
       } catch {
-        return candidate.name ? campaignFromMain(candidate, candidate.name) : null
+        return candidate.name ? { campaign: campaignFromMain(candidate, candidate.name), fromLanding: false } : null
       }
+      if (freeContentLanding(landing)) return null
       if (
         candidate.name &&
         normalizeIdentity(candidate.name) !== normalizeIdentity(landing.name)
       ) {
-        return campaignFromMain(candidate, candidate.name, false)
+        return { campaign: campaignFromMain(candidate, candidate.name, false), fromLanding: false }
       }
       if (excludedWithoutDigitalSale(landing.name, `${candidate.text} ${landing.text}`)) {
         return null
@@ -902,7 +916,7 @@ export const runEpicGamesStoreAdapter: StoreAdapter = async ({
         landing.ended || landing.timing.state === 'ended'
           ? candidate.timing
           : landing.timing
-      return campaign({
+      return { fromLanding: true, campaign: campaign({
         sourceUid: stableSourceUid(landing.name, landing.url, knownCampaigns),
         name: landing.name,
         storeSlug: 'epic-games-store',
@@ -915,13 +929,22 @@ export const runEpicGamesStoreAdapter: StoreAdapter = async ({
         ...(candidate.artworkUrl ?? landing.artworkUrl
           ? { artworkUrl: candidate.artworkUrl ?? landing.artworkUrl }
           : {}),
-      })
+      }) }
     })
   )
+  const settled = settledCampaigns.flatMap((result) =>
+    result.status === 'fulfilled' && result.value ? [result.value] : []
+  )
+  // A promo banner that links to a campaign landing under its own copy (such
+  // as "Epic Games Holiday Sale Is Here!") is the same campaign: the landing
+  // keeps its official name and the banner is dropped.
+  const landingUrls = new Set(settled.flatMap(({ campaign, fromLanding }) =>
+    fromLanding ? [comparableIdentity(campaign.officialUrl)] : []))
   const campaigns = uniqueBy(
-    settledCampaigns.flatMap((result) =>
-      result.status === 'fulfilled' && result.value ? [result.value] : []
-    ),
+    settled
+      .filter(({ campaign, fromLanding }) =>
+        fromLanding || !landingUrls.has(comparableIdentity(campaign.officialUrl)))
+      .map(({ campaign }) => campaign),
     ({ sourceUid }) => sourceUid
   )
 

@@ -77,3 +77,47 @@ test('every active store has one calendar and series match only their own store'
   assert.equal(series.getSaleSeries('steam', 'black-friday'), undefined)
   assert.equal(series.getStoreByCalendarSlug('ea'), undefined)
 })
+
+const { summarizeNextSale } = await loadModule('lib/next-sale.ts')
+const { NextSaleAnswer } = await loadModule('components/sale-calendar-parts.tsx')
+const { SeriesDatesLink } = await loadModule('components/series-dates-link.tsx')
+
+const official = (id, name, starts, ends, status) => ({
+  id, name, storeSlug: 'steam', market: 'US', officialUrl: 'https://store.steampowered.com/',
+  lifecycle: { basis: 'official-source', status },
+  ...(starts ? { starts: { precision: 'date', date: starts } } : {}),
+  ...(ends ? { ends: { precision: 'date', date: ends } } : {}),
+})
+
+test('next sale answers live, next and next major from official dates only', () => {
+  const summary = summarizeNextSale([
+    official('w', 'Steam Winter Sale', '2026-12-17', '2027-01-04', 'live'),
+    official('f', 'Steam Desktop Companion Fest', '2027-01-14', '2027-01-18', 'upcoming'),
+    official('s', 'Steam Spring Sale', '2027-03-18', '2027-03-25', 'upcoming'),
+    official('u', 'Undated Steam Event', undefined, undefined, 'upcoming'),
+  ], new Date('2026-12-17T20:00:00Z'))
+  assert.equal(summary.live.campaign.id, 'w')
+  assert.equal(summary.next.campaign.id, 'f')
+  assert.equal(summary.nextMajor.campaign.id, 's')
+
+  const html = renderToStaticMarkup(createElement(NextSaleAnswer, { locale: 'en', storeName: 'Steam', summary }))
+  assert.match(html, /Live now: <a[^>]*href="\/sales\/steam\/winter-sale"[^>]*>Steam Winter Sale<\/a>, until Jan 4, 2027\./)
+  assert.match(html, /Next sale: <span[^>]*>Steam Desktop Companion Fest<\/span>, Jan 14, 2027 – Jan 18, 2027\./)
+  assert.match(html, /Next major sale: <a[^>]*href="\/sales\/steam\/spring-sale"/)
+
+  const es = renderToStaticMarkup(createElement(NextSaleAnswer, { locale: 'es', storeName: 'Steam', summary }))
+  assert.match(es, /Próxima gran oferta: <a[^>]*href="\/es\/sales\/steam\/spring-sale"/)
+})
+
+test('a store without an announced next sale says so instead of guessing', () => {
+  const summary = summarizeNextSale([official('x', 'Weekly Deals', undefined, undefined, 'live')], new Date('2026-12-17T20:00:00Z'))
+  assert.equal(summary.next, undefined)
+  const html = renderToStaticMarkup(createElement(NextSaleAnswer, { locale: 'en', storeName: 'GOG', summary }))
+  assert.match(html, /GOG has not announced its next sale yet\./)
+})
+
+test('campaigns link to their recurring-sale page only when one exists', () => {
+  const linked = renderToStaticMarkup(createElement(SeriesDatesLink, { locale: 'es', storeSlug: 'steam', campaignName: 'Steam Summer Sale' }))
+  assert.match(linked, /href="\/es\/sales\/steam\/summer-sale"[^>]*>Fechas e historial/)
+  assert.equal(renderToStaticMarkup(createElement(SeriesDatesLink, { locale: 'en', storeSlug: 'steam', campaignName: 'KONAMI Publisher Sale' })), '')
+})

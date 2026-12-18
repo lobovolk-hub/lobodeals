@@ -3,6 +3,7 @@ import type { Locale } from '@/lib/locale'
 import { t } from '@/lib/i18n'
 import { CampaignArtwork } from '@/components/campaign-artwork'
 import { CampaignTiming } from '@/components/campaign-timing'
+import { SeriesDatesLink } from '@/components/series-dates-link'
 import { StoreIdentity } from '@/components/store-identity'
 import type { AnalyticsSurface } from '@/lib/analytics'
 import {
@@ -19,6 +20,7 @@ type CampaignCardProps = CampaignWithStore & {
   hero?: boolean
   priorityArtwork?: boolean
   analyticsSurface: AnalyticsSurface
+  linkSeries?: boolean
 }
 
 function getPrimaryTiming(
@@ -48,6 +50,7 @@ export function CampaignCard({ locale = 'en',
   compact = false,
   hero = false,
   priorityArtwork = false,
+  linkSeries = true,
 }: CampaignCardProps) {
   const timing = getPrimaryTiming(campaign, state)
   const Title = hero ? 'h2' : 'h3'
@@ -66,7 +69,7 @@ export function CampaignCard({ locale = 'en',
   )
 
   return (
-    <article className="h-full">
+    <article className="flex h-full flex-col">
       <a
         href={campaign.officialUrl}
         data-lobodeals-outbound="true"
@@ -80,7 +83,7 @@ export function CampaignCard({ locale = 'en',
         target="_blank"
         rel="noopener noreferrer"
         aria-label={t(locale, "View {value0} on {value1} (opens in a new tab)", { value0: campaign.name, value1: store.name })}
-        className={`group h-full min-w-0 overflow-hidden border border-white/10 bg-[#171717] transition duration-200 hover:border-white/25 hover:bg-[#1b1b1b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f87171] ${
+        className={`group min-h-0 flex-1 min-w-0 overflow-hidden border border-white/10 bg-[#171717] transition duration-200 hover:border-white/25 hover:bg-[#1b1b1b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f87171] ${
           hero
             ? 'grid w-full rounded-xl md:min-h-[16.5rem] md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:min-h-[20.5rem] 2xl:min-h-[24.5rem]'
             : compact
@@ -151,6 +154,12 @@ export function CampaignCard({ locale = 'en',
           </span>
         </div>
       </a>
+      {linkSeries && !compact ? (
+        // Hero slides reserve the row so the carousel height never jumps.
+        <div className={hero ? 'min-h-9' : undefined}>
+          <SeriesDatesLink locale={locale} storeSlug={store.slug} campaignName={campaign.name} className="mt-1 px-1" />
+        </div>
+      ) : null}
     </article>
   )
 }

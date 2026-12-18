@@ -6,6 +6,7 @@ import {
   CalendarHeader,
   CalendarNote,
   CalendarSection,
+  NextSaleAnswer,
   PastCampaignList,
   SaleCalendarLinks,
   SeriesLinks,
@@ -13,6 +14,7 @@ import {
 import { t } from '@/lib/i18n'
 import type { Locale } from '@/lib/locale'
 import { localizedHref } from '@/lib/localized-routes'
+import { summarizeNextSale } from '@/lib/next-sale'
 import { pastCampaigns } from '@/lib/sale-calendar'
 import { getSeriesForStore, getStoreByCalendarSlug, storeCalendarPath, storeCalendarSlugs } from '@/lib/sale-series'
 import { getCampaignsByStore, projectCampaignStores, projectPublicCampaigns } from '@/lib/sales'
@@ -47,9 +49,9 @@ export async function generateMetadata({ params, locale = 'en' }: CalendarPagePr
     locale,
     localizedDescription: true,
     title: locale === 'en'
-      ? `${store.name} Sale Calendar — Upcoming & Past Sales`
-      : t(locale, '{store} sale calendar', { store: store.name }),
-    description: t(locale, 'Live, upcoming and past official sale campaigns of {store}.', { store: store.name }),
+      ? `Next ${store.name} Sale: Dates & Sale Calendar`
+      : `Próxima oferta de ${store.name}: fechas y calendario`,
+    description: t(locale, 'When is the next {store} sale? Live, upcoming and past official sale campaigns.', { store: store.name }),
     canonical: storeCalendarPath(store.slug as StoreSlug),
   })
 }
@@ -65,14 +67,16 @@ export default async function SaleCalendarPage({ params, locale = 'en' }: Calend
   const currentIds = new Set(campaigns.map((campaign) => campaign.id))
   const past = pastCampaigns(history.campaigns.filter((campaign) => campaign.storeSlug === store.slug), currentIds, initialTime)
   const series = getSeriesForStore(store.slug)
+  const summary = summarizeNextSale(campaigns, new Date(initialTime))
 
   return (
     <main>
       <CalendarHeader
         eyebrow={t(locale, 'Sale calendar')}
-        title={t(locale, '{store} sale calendar', { store: store.name })}
+        title={t(locale, 'Next {store} sale', { store: store.name })}
       >
-        <p className="mt-3 max-w-3xl text-base leading-7 text-[#d5d2cd]">
+        <NextSaleAnswer locale={locale} storeName={store.name} summary={summary} />
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-[#9b9a98]">
           {t(locale, 'Live, upcoming and past official sale campaigns of {store}.', { store: store.name })}
         </p>
         <p className="mt-3 text-sm">

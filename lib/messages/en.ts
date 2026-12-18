@@ -179,5 +179,13 @@ export const en = {
   "See whether it is live, its official dates and past editions.": "See whether it is live, its official dates and past editions.",
   "More about {store}": "More about {store}",
   "All trademarks and logos belong to their respective owners. LoboDeals is not affiliated with or endorsed by any store.": "All trademarks and logos belong to their respective owners. LoboDeals is not affiliated with or endorsed by any store.",
+  "Next {store} sale": "Next {store} sale",
+  "Live now: {sale}, until {date}.": "Live now: {sale}, until {date}.",
+  "Live now: {sale}.": "Live now: {sale}.",
+  "Next sale: {sale}, {dates}.": "Next sale: {sale}, {dates}.",
+  "Next major sale: {sale}, {dates}.": "Next major sale: {sale}, {dates}.",
+  "{store} has not announced its next sale yet.": "{store} has not announced its next sale yet.",
+  "When is the next {store} sale? Live, upcoming and past official sale campaigns.": "When is the next {store} sale? Live, upcoming and past official sale campaigns.",
+  "Dates & history": "Dates & history",
 } as const
 export type MessageKey = keyof typeof en

@@ -42,6 +42,7 @@ type CampaignSectionsProps = {
   betweenSections?: ReactNode
   emptyLiveMessage?: string
   emptyUpcomingMessage?: string
+  linkSeries?: boolean
 }
 
 const MAX_TIMEOUT_DELAY = 2_147_000_000
@@ -58,6 +59,7 @@ export function CampaignSections({
   showStore = true,
   homePreview = false,
   betweenSections,
+  linkSeries = true,
   emptyLiveMessage = t(locale, 'No live official store campaigns are available in the current Sales feed.'),
   emptyUpcomingMessage = t(locale, 'No upcoming official store campaigns are available in the current Sales feed.'),
 }: CampaignSectionsProps) {
@@ -189,6 +191,7 @@ export function CampaignSections({
                   state="live"
                   showStore={showStore}
                   analyticsSurface={analyticsSurface}
+                  linkSeries={linkSeries}
                 />
               ))}
             </div>
@@ -237,6 +240,7 @@ export function CampaignSections({
               showStore={showStore}
               analyticsSurface={analyticsSurface}
               compact={homePreview}
+              linkSeries={linkSeries}
             />
           ) : !state.incomplete || groups.live.length > 0 ? (
             <p className="mt-5 rounded-lg border border-dashed border-white/15 bg-[#171717] px-5 py-5 text-sm leading-6 text-[#9b9a98]">

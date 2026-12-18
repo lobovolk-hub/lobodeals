@@ -261,8 +261,8 @@ try {
     ['/services/epic-games-store', 'Epic Games Store Sales — Live & Upcoming'],
     ['/services/gog', 'GOG Sales — Live & Upcoming'],
     ['/services/ubisoft-store', 'Ubisoft Store Sales — Live & Upcoming'],
-    ['/sales/steam', 'Steam Sale Calendar — Upcoming & Past Sales'],
-    ['/sales/xbox', 'Xbox Store Sale Calendar — Upcoming & Past Sales'],
+    ['/sales/steam', 'Next Steam Sale: Dates & Sale Calendar'],
+    ['/sales/xbox', 'Next Xbox Store Sale: Dates & Sale Calendar'],
   ])
 
   for (const [route, expectedTitle] of socialTitles) {

@@ -4,6 +4,7 @@ import type { Locale } from '@/lib/locale'
 import { t } from '@/lib/i18n'
 
 import { CampaignTiming } from '@/components/campaign-timing'
+import { SeriesDatesLink } from '@/components/series-dates-link'
 import { StoreIdentity } from '@/components/store-identity'
 import type { AnalyticsSurface } from '@/lib/analytics'
 import {
@@ -20,6 +21,7 @@ type UpcomingCampaignListProps = {
   showStore: boolean
   compact?: boolean
   analyticsSurface: AnalyticsSurface
+  linkSeries?: boolean
 }
 
 function dateTimeValue(boundary: CampaignBoundary): string {
@@ -62,6 +64,7 @@ export function UpcomingCampaignList({ locale = 'en',
   showStore,
   analyticsSurface,
   compact = false,
+  linkSeries = true,
 }: UpcomingCampaignListProps) {
   return (
     <div className={`overflow-hidden rounded-xl border border-white/10 bg-[#151515] ${compact ? 'mt-2' : 'mt-5'}`}>
@@ -143,6 +146,9 @@ export function UpcomingCampaignList({ locale = 'en',
                 <span className="sr-only"> {t(locale, "(opens in a new tab)")}</span>
               </span>
             </a>
+            {linkSeries ? (
+              <SeriesDatesLink locale={locale} storeSlug={store.slug} campaignName={campaign.name} className={compact ? 'px-3 pb-1 sm:px-4' : 'px-4 pb-2 sm:px-5'} />
+            ) : null}
           </article>
         )
       })}

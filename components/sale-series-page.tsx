@@ -103,6 +103,7 @@ export default async function SaleSeriesPage({ params, locale = 'en' }: SeriesPa
         idPrefix={`series-${series.storeSlug}-${series.slug}`}
         analyticsSurface="store_profile"
         showStore={false}
+        linkSeries={false}
         emptyLiveMessage={t(locale, 'No live official store campaigns right now.')}
         emptyUpcomingMessage={t(locale, 'Dates for the next edition have not been announced yet.')}
         campaignAvailability={{

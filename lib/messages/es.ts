@@ -181,4 +181,12 @@ export const es = {
   "See whether it is live, its official dates and past editions.": "Consulta si está activa, sus fechas oficiales y ediciones anteriores.",
   "More about {store}": "Más sobre {store}",
   "All trademarks and logos belong to their respective owners. LoboDeals is not affiliated with or endorsed by any store.": "Todas las marcas y logos pertenecen a sus respectivos dueños. LoboDeals no está afiliado ni avalado por ninguna tienda.",
+  "Next {store} sale": "Próxima oferta de {store}",
+  "Live now: {sale}, until {date}.": "Activa ahora: {sale}, hasta el {date}.",
+  "Live now: {sale}.": "Activa ahora: {sale}.",
+  "Next sale: {sale}, {dates}.": "Próxima oferta: {sale}, {dates}.",
+  "Next major sale: {sale}, {dates}.": "Próxima gran oferta: {sale}, {dates}.",
+  "{store} has not announced its next sale yet.": "{store} aún no ha anunciado su próxima oferta.",
+  "When is the next {store} sale? Live, upcoming and past official sale campaigns.": "¿Cuándo es la próxima oferta de {store}? Campañas oficiales activas, próximas y anteriores.",
+  "Dates & history": "Fechas e historial",
 } as const satisfies Record<MessageKey, string>

@@ -1,0 +1,45 @@
+import { boundaryDay } from './sale-calendar'
+import { matchSaleSeries, type SaleSeries } from './sale-series'
+import { getCampaignState, type OfficialCampaign } from './sales'
+
+export type SaleAnswer = Readonly<{
+  campaign: OfficialCampaign
+  series?: SaleSeries
+  from?: string
+  to?: string
+}>
+
+export type NextSaleSummary = Readonly<{
+  live?: SaleAnswer
+  next?: SaleAnswer
+  nextMajor?: SaleAnswer
+}>
+
+function answer(campaign: OfficialCampaign): SaleAnswer {
+  return {
+    campaign,
+    series: matchSaleSeries(campaign.storeSlug, campaign.name),
+    from: campaign.starts ? boundaryDay(campaign.starts) : undefined,
+    to: campaign.ends ? boundaryDay(campaign.ends) : undefined,
+  }
+}
+
+/**
+ * Answers "when is the next sale?" for one store from its current official
+ * campaigns only. Upcoming campaigns need an official start to be ordered;
+ * "major" means one of the recurring sales in lib/sale-series.ts.
+ */
+export function summarizeNextSale(campaigns: readonly OfficialCampaign[], now: Date): NextSaleSummary {
+  const live = campaigns.filter((campaign) => getCampaignState(campaign, now) === 'live').map(answer)
+  const upcoming = campaigns
+    .filter((campaign) => getCampaignState(campaign, now) === 'upcoming' && campaign.starts)
+    .map(answer)
+    .sort((a, b) => a.from!.localeCompare(b.from!) || a.campaign.name.localeCompare(b.campaign.name))
+  const next = upcoming[0]
+  const nextMajor = upcoming.find((entry) => entry.series)
+  return {
+    live: live.find((entry) => entry.series) ?? live[0],
+    next,
+    nextMajor: nextMajor && nextMajor !== next ? nextMajor : undefined,
+  }
+}

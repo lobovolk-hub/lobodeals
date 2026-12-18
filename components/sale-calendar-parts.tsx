@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 import { t } from '@/lib/i18n'
 import type { Locale } from '@/lib/locale'
 import { localizedHref } from '@/lib/localized-routes'
-import { campaignDates, formatDayRange, type HistoryCampaign } from '@/lib/sale-calendar'
+import type { NextSaleSummary, SaleAnswer } from '@/lib/next-sale'
+import { campaignDates, formatDay, formatDayRange, type HistoryCampaign } from '@/lib/sale-calendar'
 import { matchSaleSeries, saleSeriesPath, storeCalendarPath, type SaleSeries } from '@/lib/sale-series'
 import type { Store, StoreSlug } from '@/lib/stores'
 
@@ -124,3 +125,48 @@ export function SaleCalendarLinks({ locale, stores }: { locale: Locale; stores: 
     </section>
   )
 }
+
+function SaleName({ locale, entry }: { locale: Locale; entry: SaleAnswer }) {
+  return entry.series ? (
+    <Link href={localizedHref(saleSeriesPath(entry.series), locale)} className={`font-semibold text-white ${linkClass}`}>
+      {entry.campaign.name}
+    </Link>
+  ) : <span className="font-semibold text-white">{entry.campaign.name}</span>
+}
+
+// Renders a message whose {sale} placeholder becomes the (linked) sale name.
+function withSale(text: string, sale: ReactNode) {
+  const [before, after] = text.split('\u0000')
+  return <>{before}{sale}{after}</>
+}
+
+/** Direct answer to "when is the next {store} sale?", from official dates only. */
+export function NextSaleAnswer({ locale, storeName, summary }: {
+  locale: Locale
+  storeName: string
+  summary: NextSaleSummary
+}) {
+  const sale = '\u0000'
+  const dates = (entry: SaleAnswer) => formatDayRange({ basis: 'official', from: entry.from, to: entry.to }, locale)
+  const lines: ReactNode[] = []
+  if (summary.live) {
+    lines.push(withSale(summary.live.to
+      ? t(locale, 'Live now: {sale}, until {date}.', { sale, date: formatDay(summary.live.to, locale) })
+      : t(locale, 'Live now: {sale}.', { sale }), <SaleName locale={locale} entry={summary.live} />))
+  }
+  if (summary.next) {
+    lines.push(withSale(t(locale, 'Next sale: {sale}, {dates}.', { sale, dates: dates(summary.next) }),
+      <SaleName locale={locale} entry={summary.next} />))
+  }
+  if (summary.nextMajor) {
+    lines.push(withSale(t(locale, 'Next major sale: {sale}, {dates}.', { sale, dates: dates(summary.nextMajor) }),
+      <SaleName locale={locale} entry={summary.nextMajor} />))
+  }
+  if (!summary.next) lines.push(t(locale, '{store} has not announced its next sale yet.', { store: storeName }))
+  return (
+    <ul className="mt-4 max-w-3xl space-y-1.5 text-base leading-7 text-[#d5d2cd]" data-next-sale-answer>
+      {lines.map((line, index) => <li key={index}>{line}</li>)}
+    </ul>
+  )
+}
+

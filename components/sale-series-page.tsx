@@ -30,6 +30,7 @@ import {
 import { getSalesRenderTime } from '@/lib/sales-render-time'
 import { loadSalesFeed, loadSalesHistory } from '@/lib/sales-source'
 import { createPageMetadata } from '@/lib/seo'
+import { jsonLdScript, saleEventsGraph } from '@/lib/structured-data'
 import { getStoreBySlug, type StoreSlug } from '@/lib/stores'
 
 type SeriesPageProps = {
@@ -81,9 +82,11 @@ export default async function SaleSeriesPage({ params, locale = 'en' }: SeriesPa
   if (!series || !store) notFound()
 
   const { salesFeed, history, now, current, past, year } = await loadSeries(series)
+  const events = saleEventsGraph(current, store, localizedHref(saleSeriesPath(series), locale), locale)
 
   return (
     <main>
+      {events ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(events) }} /> : null}
       <CalendarHeader eyebrow={`${store.name} · ${t(locale, 'Recurring sales')}`} title={year ? `${series.name} ${year}` : series.name}>
         <p className="mt-3 max-w-3xl text-base leading-7 text-[#d5d2cd]">{series.about[locale]}</p>
         <p className="mt-3 text-sm">

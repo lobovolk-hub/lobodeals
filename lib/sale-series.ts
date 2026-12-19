@@ -117,6 +117,34 @@ export const saleSeries: readonly SaleSeries[] = [
     },
   },
   {
+    slug: 'holiday-sale', storeSlug: 'playstation-store', name: 'PlayStation Store Holiday Sale', match: /^holiday sale\b/i,
+    about: {
+      en: 'PlayStation Store’s holiday season sale campaign.',
+      es: 'La campaña de ofertas navideñas de PlayStation Store.',
+    },
+  },
+  {
+    slug: 'halloween-sale', storeSlug: 'playstation-store', name: 'PlayStation Store Halloween Sale', match: /^halloween\b/i,
+    about: {
+      en: 'PlayStation Store’s Halloween sale campaign.',
+      es: 'La campaña de Halloween de PlayStation Store.',
+    },
+  },
+  {
+    slug: 'customer-appreciation-sale', storeSlug: 'nintendo-eshop', name: 'Nintendo eShop Customer Appreciation Sale', match: /\bcustomer appreciation\b/i,
+    about: {
+      en: 'Nintendo’s Customer Appreciation Sale on the Nintendo eShop.',
+      es: 'La Customer Appreciation Sale de Nintendo en la Nintendo eShop.',
+    },
+  },
+  {
+    slug: 'gamescom-sale', storeSlug: 'microsoft-store', name: 'Xbox gamescom Sale', match: /\bgamescom\b/i,
+    about: {
+      en: 'Xbox Store’s sale around gamescom, for Xbox and PC.',
+      es: 'La campaña de Xbox Store en torno a gamescom, para Xbox y PC.',
+    },
+  },
+  {
     slug: 'black-friday-sale', storeSlug: 'microsoft-store', name: 'Xbox Black Friday Sale', match: /\bblack friday\b/i,
     about: {
       en: 'Xbox Store’s Black Friday sale campaign for Xbox and PC.',

@@ -1,13 +1,15 @@
 # LoboDeals
 
 LoboDeals is a LoboVolk product for finding official digital game stores and
-their active or announced sale campaigns in the United States market. Its
-Directory is a version-controlled registry of ten canonical stores; Sales is a
-live public feed of official campaigns. The public interface is English and
-covers PlayStation, PC, Nintendo, and Xbox.
+their live or announced sale campaigns in the United States market. Its
+Directory is a version-controlled registry of seven canonical stores; Sales is
+a live public feed of official campaigns, with a sale calendar per store and a
+page per big recurring sale. The public interface is bilingual: English at
+unprefixed URLs and Spanish under `/es`, both indexed. It covers PlayStation,
+PC, Nintendo, and Xbox.
 
 This README is technical and non-authoritative. `AGENTS.md` contains the
-repository operating authority.
+repository operating authority, including Johan's later decisions.
 
 ## Technical shape
 
@@ -18,40 +20,51 @@ repository operating authority.
 - Node test runner
 - Supabase Postgres, Edge Functions, Vault, and pg_cron for Sales
 
-The canonical ten-store registry lives in `lib/stores.ts`. `lib/sales.ts`
+The canonical seven-store registry lives in `lib/stores.ts`. `lib/sales.ts`
 defines the campaign contract, including store ownership and date-only versus
-exact-time semantics. `lib/sales-source.ts` reads the public Sales feed through
-a small REST boundary; the frontend does not ship a Supabase SDK or any
-authentication runtime.
+exact-time semantics. `lib/sales-source.ts` reads the public Sales feed and
+the read-only sale history through a small REST boundary; the frontend does
+not ship a Supabase SDK or any authentication runtime. Recurring sales are
+defined in `lib/sale-series.ts`, and `lib/structured-data.ts` describes
+campaigns with official dates as schema.org events.
 
 The Sales backend is isolated in `supabase/`. Its migrations define the two
-current public tables, `sales_campaigns` and `sales_source_health`, plus the
-private invocation verifier `campaign_monitor_token_verifier()`. Optional
-official campaign-page artwork is stored as an HTTPS URL on the campaign row.
-The single Edge Function `campaign-monitoring` owns ten independent
-official-source adapters and writes only those two tables. Missing source data
-is never replaced with a demo or manual campaign, and an adapter failure does
-not delete or change confirmed campaigns from that store. A missing campaign
-on a partial discovery surface is also preserved; only exact official end
-evidence can move it to a non-public `ended` row. One Vault-authenticated
-scheduler invokes all ten adapters every four hours, including blocked sources.
-Operational details and current source health are in `docs/sales-backend.md`.
+public tables, `sales_campaigns` and `sales_source_health`, the private
+invocation verifier `campaign_monitor_token_verifier()`, and the public read
+RPCs `read_sales_public_snapshot()` and `read_sales_public_history()`.
+Optional official campaign-page artwork is stored as an HTTPS URL on the
+campaign row. The single Edge Function `campaign-monitoring` owns one
+official-source adapter per store and writes only those two tables. The EA
+app, Battle.net and Rockstar Store adapters remain in code but are retired and
+never dispatched. Missing source data is never replaced with a demo or manual
+campaign, and an adapter failure does not delete or change confirmed
+campaigns from that store. One Vault-authenticated scheduler invokes the seven
+active adapters every four hours, including blocked sources. A campaign
+without an official end is published only while the monitor keeps confirming
+it. Operational details are in `docs/sales-backend.md`.
+
+The LoboDeals mark is generated from `docs/brand/lobodeals-mark.svg`; store
+logo provenance is recorded in `docs/service-brand-assets.md`.
 
 ## Public routes
 
+Every route below also exists in Spanish under `/es`.
+
 - `/`
 - `/sales`
+- `/sales/[store]` for the seven store sale calendars
+- `/sales/[store]/[series]` for big recurring sales
 - `/playstation`
 - `/pc`
 - `/nintendo`
 - `/xbox`
-- `/services/[slug]` for the seven independent PC store profiles
+- `/services/[slug]` for the four independent PC store profiles
 - `/about`
 
 The three single-store ecosystems are consolidated into their platform routes:
 PlayStation Store uses `/playstation`, Nintendo eShop uses `/nintendo`, and
-Xbox Store uses `/xbox`. Their former `/services/...` profile URLs
-return specific 301 redirects to those canonical routes. `/deals` remains a 301
+Xbox Store uses `/xbox`. Their former `/services/...` profile URLs, and those
+of the retired stores, return specific 301 redirects. `/deals` remains a 301
 redirect to `/sales`. Removed catalog, game, authentication, profile, and
 tracking routes return 404.
 

@@ -121,3 +121,22 @@ test('campaigns link to their recurring-sale page only when one exists', () => {
   assert.match(linked, /href="\/es\/sales\/steam\/summer-sale"[^>]*>Fechas e historial/)
   assert.equal(renderToStaticMarkup(createElement(SeriesDatesLink, { locale: 'en', storeSlug: 'steam', campaignName: 'KONAMI Publisher Sale' })), '')
 })
+
+const { saleEventsGraph, jsonLdScript } = await loadModule('lib/structured-data.ts')
+
+test('sale events use official dates only and serialize safely', () => {
+  const store = { name: 'Steam', officialUrl: 'https://store.steampowered.com/' }
+  const graph = saleEventsGraph([
+    official('s', 'Steam Spring Sale', '2027-03-18', '2027-03-25', 'upcoming'),
+    official('u', 'Undated </script> Event', undefined, undefined, 'live'),
+  ], store, '/es/sales/steam', 'es')
+  assert.equal(graph['@graph'].length, 1)
+  const [event] = graph['@graph']
+  assert.equal(event['@type'], 'Event')
+  assert.equal(event.startDate, '2027-03-18')
+  assert.equal(event.endDate, '2027-03-25')
+  assert.equal(event.url, 'https://lobodeals.com/es/sales/steam')
+  assert.match(event.description, /Campaña oficial de Steam/)
+  assert.equal(saleEventsGraph([official('u', 'Weekly', undefined, undefined, 'live')], store, '/sales/steam'), null)
+  assert.doesNotMatch(jsonLdScript({ name: '</script>' }), /<\/script>/)
+})

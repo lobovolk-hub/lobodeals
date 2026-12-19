@@ -16,6 +16,7 @@ import type { Locale } from '@/lib/locale'
 import { localizedHref } from '@/lib/localized-routes'
 import { summarizeNextSale } from '@/lib/next-sale'
 import { pastCampaigns } from '@/lib/sale-calendar'
+import { jsonLdScript, saleEventsGraph } from '@/lib/structured-data'
 import { getSeriesForStore, getStoreByCalendarSlug, storeCalendarPath, storeCalendarSlugs } from '@/lib/sale-series'
 import { getCampaignsByStore, projectCampaignStores, projectPublicCampaigns } from '@/lib/sales'
 import { getSalesRenderTime } from '@/lib/sales-render-time'
@@ -68,9 +69,11 @@ export default async function SaleCalendarPage({ params, locale = 'en' }: Calend
   const past = pastCampaigns(history.campaigns.filter((campaign) => campaign.storeSlug === store.slug), currentIds, initialTime)
   const series = getSeriesForStore(store.slug)
   const summary = summarizeNextSale(campaigns, new Date(initialTime))
+  const events = saleEventsGraph(campaigns, store, localizedHref(storeCalendarPath(store.slug as StoreSlug), locale), locale)
 
   return (
     <main>
+      {events ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(events) }} /> : null}
       <CalendarHeader
         eyebrow={t(locale, 'Sale calendar')}
         title={t(locale, 'Next {store} sale', { store: store.name })}

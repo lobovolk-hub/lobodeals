@@ -48,10 +48,10 @@ test('approved Spanish copy remains exact', () => {
   assert.equal(t('es', 'Upcoming'), 'Próximamente')
 })
 
-test('37 canonical English routes have exactly 37 idempotent Spanish equivalents', () => {
-  assert.equal(englishPublicRoutes.length, 37)
+test('41 canonical English routes have exactly 41 idempotent Spanish equivalents', () => {
+  assert.equal(englishPublicRoutes.length, 41)
   const spanish = englishPublicRoutes.map((route) => localizedHref(route, 'es'))
-  assert.equal(new Set(spanish).size, 37)
+  assert.equal(new Set(spanish).size, 41)
   englishPublicRoutes.forEach((route, index) => {
     assert.equal(localizedHref(spanish[index], 'en'), route)
     assert.equal(localizedHref(spanish[index], 'es'), spanish[index])
@@ -158,8 +158,8 @@ test('each metadata route is indexed in both languages with its own canonical, h
 
 test('sitemap lists every page in both languages with hreflang pairs, robots allows crawlers, root SSR reads validated path locale', async () => {
   const { default: sitemap } = await loadModule('app/sitemap.ts')
-  assert.equal(sitemap().length, 74)
-  assert.equal(sitemap().filter(({ url }) => new URL(url).pathname.startsWith('/es')).length, 37)
+  assert.equal(sitemap().length, 82)
+  assert.equal(sitemap().filter(({ url }) => new URL(url).pathname.startsWith('/es')).length, 41)
   for (const entry of sitemap()) {
     const { en, es } = entry.alternates.languages
     assert.equal(localizedHref(new URL(en).pathname, 'es'), new URL(es).pathname)

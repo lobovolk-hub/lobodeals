@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { CampaignArtwork } from '@/components/campaign-artwork'
 import { CampaignCard } from '@/components/campaign-card'
 import { t } from '@/lib/i18n'
+import { getStoreVisualClassName } from '@/lib/store-visuals'
 import type { Locale } from '@/lib/locale'
 import type { CampaignWithStore } from '@/lib/sales'
 
@@ -104,8 +105,9 @@ export function HomeCampaignCarousel({ campaigns, headingId, locale, emptyMessag
         if (!event.currentTarget.contains(event.relatedTarget)) setRotation('paused')
       }}
     >
+      <CampaignBackdrop entry={active} />
       {hasControls ? (
-        <div className="order-last flex min-h-11 flex-wrap items-center justify-center gap-2">
+        <div className="order-last flex min-h-11 flex-wrap items-center justify-center gap-1 sm:gap-2">
           {reducedMotion !== null ? (
             <>
               <button type="button" className={controlClass}
@@ -132,7 +134,12 @@ export function HomeCampaignCarousel({ campaigns, headingId, locale, emptyMessag
                   aria-current={position === index ? 'true' : undefined}
                   onClick={() => selectCampaign(position)}
                 >
-                  <span aria-hidden="true" className={position === index ? 'h-2 w-5 rounded-full bg-[#d35353]' : 'size-2 rounded-full bg-[#71706e]'} />
+                  {position === index ? (
+                    <span aria-hidden="true" data-home-campaign-progress className="relative h-1.5 w-8 overflow-hidden rounded-full bg-white/20">
+                      <span key={activeId} className="home-campaign-progress absolute inset-0 origin-left rounded-full bg-[#d35353]"
+                        style={playing ? { animationDuration: `${ROTATION_DELAY}ms`, animationPlayState: hovered ? 'paused' : 'running' } : { animation: 'none' }} />
+                    </span>
+                  ) : <span aria-hidden="true" className="size-2 rounded-full bg-white/30" />}
                 </button>
               ))}
               <button type="button" className={`${arrowClass} lg:right-2`} aria-label={t(locale, 'Next campaign')}
@@ -144,7 +151,8 @@ export function HomeCampaignCarousel({ campaigns, headingId, locale, emptyMessag
         </div>
       ) : null}
       <div className={hasControls ? 'grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,7fr)_minmax(0,1fr)]' : 'mx-auto w-full md:w-4/5'}>
-        {hasControls ? <CampaignPreview entry={total > 2 ? previous : undefined} locale={locale} side="previous" /> : null}
+        {hasControls ? <CampaignPreview entry={total > 2 ? previous : undefined} locale={locale} side="previous"
+          onSelect={() => selectCampaign((index + total - 1) % total)} /> : null}
         <div
           className="min-w-0"
           onFocusCapture={() => { ctaFocused.current = true }}
@@ -153,7 +161,8 @@ export function HomeCampaignCarousel({ campaigns, headingId, locale, emptyMessag
           <CampaignCard {...active} locale={locale} state="live" showStore analyticsSurface="home" hero
             priorityArtwork={activeId === initialId} />
         </div>
-        {hasControls ? <CampaignPreview entry={next} locale={locale} side="next" /> : null}
+        {hasControls ? <CampaignPreview entry={next} locale={locale} side="next"
+          onSelect={() => selectCampaign((index + 1) % total)} /> : null}
       </div>
       {hasControls ? (
         <>
@@ -165,23 +174,37 @@ export function HomeCampaignCarousel({ campaigns, headingId, locale, emptyMessag
   )
 }
 
-function CampaignPreview({ entry, locale, side }: {
+// Ambient spotlight: the active campaign's own artwork, blurred far behind the
+// carousel and faded into the page. Purely decorative; no extra <img>.
+function CampaignBackdrop({ entry }: { entry: CampaignWithStore }) {
+  const artwork = entry.campaign.artworkUrl
+  return (
+    <div aria-hidden="true" data-home-campaign-backdrop
+      className="pointer-events-none absolute -top-20 -bottom-10 left-1/2 -z-10 w-screen -translate-x-1/2 overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_18%,black_70%,transparent)]">
+      <div key={entry.campaign.id}
+        className={`absolute inset-0 scale-110 opacity-55 blur-3xl saturate-150 motion-safe:animate-[home-campaign-backdrop_700ms_ease-out] ${artwork ? 'bg-cover bg-center' : `bg-gradient-to-br ${getStoreVisualClassName(entry.store.slug)}`}`}
+        style={artwork ? { backgroundImage: `url(${JSON.stringify(artwork)})` } : undefined} />
+    </div>
+  )
+}
+
+function CampaignPreview({ entry, locale, side, onSelect }: {
   entry?: CampaignWithStore
   locale: Locale
   side: 'previous' | 'next'
+  onSelect: () => void
 }) {
   if (!entry) return <div aria-hidden="true" className="hidden md:block" />
+  // Decorative neighbors: smaller, blurred and fading toward the screen edge.
+  // Mouse users may click them; keyboard and screen readers use the arrows.
   return (
-    <div data-home-campaign-preview={side} aria-hidden="true"
-      className="relative my-4 hidden overflow-hidden rounded-xl border border-white/10 bg-[#131313] opacity-45 md:block lg:opacity-75">
-      <div className={`absolute inset-y-0 w-[260%] lg:left-1/2 lg:right-auto lg:w-[155%] lg:-translate-x-1/2 ${side === 'previous' ? 'right-0' : 'left-0'}`}>
+    <div data-home-campaign-preview={side} aria-hidden="true" onClick={onSelect}
+      className={`relative my-6 hidden cursor-pointer overflow-hidden rounded-xl opacity-55 blur-[1.5px] transition duration-300 hover:opacity-90 hover:blur-0 md:block ${side === 'previous'
+        ? '[mask-image:linear-gradient(to_left,black_35%,transparent)]'
+        : '[mask-image:linear-gradient(to_right,black_35%,transparent)]'}`}>
+      <div className={`absolute inset-y-0 w-[260%] lg:w-[155%] ${side === 'previous' ? 'right-0' : 'left-0'}`}>
         <CampaignArtwork key={entry.campaign.artworkUrl} locale={locale} artworkUrl={entry.campaign.artworkUrl}
           campaignName={entry.campaign.name} store={entry.store} compact={false} fill state="live" />
-      </div>
-      <div className={`absolute inset-0 bg-linear-to-r ${side === 'previous' ? 'from-black/75 to-black/15 lg:from-black/35 lg:to-black/10' : 'from-black/15 to-black/75 lg:from-black/10 lg:to-black/35'}`} />
-      <div className="absolute inset-x-0 bottom-0 hidden bg-[#171717] px-3 py-2 text-left lg:block">
-        <p className="line-clamp-1 text-xs text-[#d1cfcb]">{entry.store.name}</p>
-        <p className="line-clamp-2 text-sm leading-tight font-semibold text-white">{entry.campaign.name}</p>
       </div>
     </div>
   )

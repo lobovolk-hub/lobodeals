@@ -15,6 +15,8 @@ type CampaignArtworkProps = {
   compact: boolean
   fill?: boolean
   priority?: boolean
+  // Hero only: fills the letterbox around contained artwork with its own blur.
+  ambient?: boolean
   state: Extract<CampaignState, 'live' | 'upcoming'>
   store: CampaignStore
 }
@@ -25,7 +27,7 @@ function ArtworkFallback({ locale = 'en',
   fill,
   state,
   store,
-}: Omit<CampaignArtworkProps, 'artworkUrl' | 'priority'>) {
+}: Omit<CampaignArtworkProps, 'artworkUrl' | 'priority' | 'ambient'>) {
   const xboxBrandFallback = store.slug === 'microsoft-store'
 
   return (
@@ -100,6 +102,7 @@ export function CampaignArtwork({ locale = 'en',
   compact,
   fill,
   priority = false,
+  ambient = false,
   state,
   store,
 }: CampaignArtworkProps) {
@@ -122,6 +125,11 @@ export function CampaignArtwork({ locale = 'en',
 
   return (
     <div className={`${fill ? 'absolute inset-0' : 'relative aspect-video'} overflow-hidden bg-[#111] ${compact && !fill ? 'max-md:absolute max-md:inset-0 max-md:aspect-auto' : ''}`}>
+      {ambient ? (
+        <div aria-hidden="true" data-artwork-ambient
+          className="pointer-events-none absolute inset-0 scale-125 bg-cover bg-center opacity-70 blur-2xl saturate-150"
+          style={{ backgroundImage: `url(${JSON.stringify(artworkUrl)})` }} />
+      ) : null}
       {/* Official remote metadata can use many first-party CDNs, so this MVP
           intentionally avoids a server image proxy and its SSRF surface. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -133,7 +141,7 @@ export function CampaignArtwork({ locale = 'en',
         fetchPriority={priority ? 'high' : undefined}
         decoding="async"
         referrerPolicy="no-referrer"
-        className={`h-full w-full ${compact || fill ? 'object-contain' : 'object-cover transition-transform duration-300 group-hover:scale-[1.02]'}`}
+        className={`${ambient ? 'relative drop-shadow-[0_18px_40px_rgba(0,0,0,0.55)] transition-transform duration-500 group-hover:scale-[1.015]' : ''} h-full w-full ${compact || fill ? 'object-contain' : 'object-cover transition-transform duration-300 group-hover:scale-[1.02]'}`}
         onError={(event) => {
           event.currentTarget.hidden = true
           setFailed(true)

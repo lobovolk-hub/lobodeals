@@ -5,6 +5,17 @@
   to { opacity: 1; }
 }
 
+/* Home spotlight: ambient backdrop fade and rotation progress. */
+@keyframes home-campaign-backdrop {
+  from { opacity: 0; }
+}
+@keyframes home-campaign-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.home-campaign-progress { animation-name: home-campaign-progress; animation-timing-function: linear; animation-fill-mode: both; }
+@media (prefers-reduced-motion: reduce) { .home-campaign-progress { animation: none; } }
+
 :root {
   --background: #101010;
   --foreground: #f4f1eb;

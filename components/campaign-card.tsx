@@ -62,6 +62,7 @@ export function CampaignCard({ locale = 'en',
       campaignName={campaign.name}
       compact={compact}
       fill={hero}
+      ambient={hero}
       priority={priorityArtwork}
       state={state}
       store={store}
@@ -69,7 +70,7 @@ export function CampaignCard({ locale = 'en',
   )
 
   return (
-    <article className="flex h-full flex-col">
+    <article className={hero ? 'relative h-full' : 'flex h-full flex-col'}>
       <a
         href={campaign.officialUrl}
         data-lobodeals-outbound="true"
@@ -83,7 +84,7 @@ export function CampaignCard({ locale = 'en',
         target="_blank"
         rel="noopener noreferrer"
         aria-label={t(locale, "View {value0} on {value1} (opens in a new tab)", { value0: campaign.name, value1: store.name })}
-        className={`group min-h-0 flex-1 min-w-0 overflow-hidden border border-white/10 bg-[#171717] transition duration-200 hover:border-white/25 hover:bg-[#1b1b1b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f87171] ${
+        className={`group min-h-0 flex-1 min-w-0 overflow-hidden border transition duration-200 ${hero ? 'border-white/15 bg-black/35 shadow-[0_30px_80px_rgba(0,0,0,0.55)] backdrop-blur-xl hover:border-white/30' : 'border-white/10 bg-[#171717] hover:border-white/25 hover:bg-[#1b1b1b]'} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f87171] ${
           hero
             ? 'grid w-full rounded-xl md:min-h-[16.5rem] md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:min-h-[20.5rem] 2xl:min-h-[24.5rem]'
             : compact
@@ -91,7 +92,7 @@ export function CampaignCard({ locale = 'en',
             : 'flex flex-col rounded-xl shadow-[0_16px_38px_rgba(0,0,0,0.18)] hover:-translate-y-0.5 hover:shadow-[0_20px_50px_rgba(0,0,0,0.3)]'
         }`}
       >
-        <div className={hero ? 'relative aspect-[2/1] overflow-hidden border-b border-white/10 bg-[#101010] md:h-full md:aspect-auto md:border-r md:border-b-0' : compact ? 'relative min-h-24 border-white/10 max-md:border-r md:border-b' : 'border-b border-white/10'}>
+        <div className={hero ? 'relative aspect-[2/1] overflow-hidden bg-[#0b0b0b] md:h-full md:aspect-auto' : compact ? 'relative min-h-24 border-white/10 max-md:border-r md:border-b' : 'border-b border-white/10'}>
           {hero ? (
             <div key={campaign.id} className="absolute inset-0 motion-safe:animate-[home-campaign-enter_250ms_ease-out]">
               {artwork}
@@ -99,7 +100,7 @@ export function CampaignCard({ locale = 'en',
           ) : artwork}
         </div>
 
-        <div className={`flex min-w-0 flex-1 flex-col ${hero ? 'gap-1.5 p-3 md:justify-center md:gap-2 md:p-5 lg:p-6 [&>p]:mt-0' : compact ? 'gap-1 p-2.5 sm:p-3 [&>p]:mt-0 [&>p]:text-xs' : 'p-5'}`}>
+        <div className={`flex min-w-0 flex-1 flex-col ${hero ? 'relative gap-1.5 p-3 pb-11 md:justify-center md:gap-2 md:p-5 md:pb-14 lg:p-6 lg:pb-14 [&>p]:mt-0 md:before:pointer-events-none md:before:absolute md:before:inset-y-0 md:before:-left-16 md:before:w-16 md:before:bg-linear-to-r md:before:from-transparent md:before:to-black/35' : compact ? 'gap-1 p-2.5 sm:p-3 [&>p]:mt-0 [&>p]:text-xs' : 'p-5'}`}>
           <div className={compact || hero ? 'flex flex-wrap items-center justify-between gap-x-2 gap-y-1' : 'flex items-center justify-between gap-3'}>
             {showStore ? (
               <div className="flex min-w-0 items-center gap-2">
@@ -155,10 +156,14 @@ export function CampaignCard({ locale = 'en',
         </div>
       </a>
       {linkSeries && !compact ? (
-        // Hero slides reserve the row so the carousel height never jumps.
-        <div className={hero ? 'min-h-9' : undefined}>
+        hero ? (
+          // Sits inside the hero's text panel, outside its official-sale link.
+          <div className="absolute bottom-2 left-3 md:bottom-4 md:left-[calc(200%/3+1.25rem)] lg:left-[calc(200%/3+1.5rem)]">
+            <SeriesDatesLink locale={locale} storeSlug={store.slug} campaignName={campaign.name} />
+          </div>
+        ) : (
           <SeriesDatesLink locale={locale} storeSlug={store.slug} campaignName={campaign.name} className="mt-1 px-1" />
-        </div>
+        )
       ) : null}
     </article>
   )

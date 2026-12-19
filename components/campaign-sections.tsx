@@ -146,7 +146,7 @@ export function CampaignSections({
 
       <section
         aria-labelledby={`${idPrefix}-live-heading`}
-        className={`relative border-t border-white/10 ${homePreview ? '' : 'overflow-hidden'}`}
+        className={`relative border-t border-white/10 ${homePreview ? 'isolate overflow-x-clip' : 'overflow-hidden'}`}
       >
         <div className={`mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 ${homePreview ? 'py-3.5 sm:py-6 xl:max-w-[88rem] 2xl:max-w-[108rem]' : 'py-8'}`}>
           {!homePreview ? (

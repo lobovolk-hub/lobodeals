@@ -25,8 +25,7 @@ defines the campaign contract, including store ownership and date-only versus
 exact-time semantics. `lib/sales-source.ts` reads the public Sales feed and
 the read-only sale history through a small REST boundary; the frontend does
 not ship a Supabase SDK or any authentication runtime. Recurring sales are
-defined in `lib/sale-series.ts`, and `lib/structured-data.ts` describes
-campaigns with official dates as schema.org events.
+defined in `lib/sale-series.ts`.
 
 The Sales backend is isolated in `supabase/`. Its migrations define the two
 public tables, `sales_campaigns` and `sales_source_health`, the private

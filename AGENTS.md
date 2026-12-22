@@ -42,6 +42,8 @@ explain the conflict, then follow his call and record it here.
   official dates when published; otherwise the monitor's observed days,
   labelled "Seen live on LoboDeals". History comes from the read-only RPC
   `read_sales_public_history()`.
+- Do not mark sales up as schema.org `Event`: Google requires a physical
+  location and forbids short-term discounts as events (manual-action risk).
 - Store identities show each store's official logo, unchanged except for its
   light rendering on the dark UI (nominative use: no endorsement implied). The
   footer carries a trademark notice. Provenance: `docs/service-brand-assets.md`.

@@ -59,20 +59,17 @@ test('Spanish home renders no English canonical identity declaration', async () 
   assert.ok(html.includes(esCopy))
 })
 
-test('structured identity is owned only by the English root; sale events only by sale pages', async () => {
+test('structured data is only the English root identity; sales are never marked up as events', async () => {
   const declarations = []
-  const identity = []
   for (const directory of ['app', 'components', 'lib']) {
     for (const file of await readdir(directory, { recursive: true })) {
       if (!/\.[jt]sx?$/.test(file)) continue
       const path = `${directory}/${file}`.replaceAll('\\', '/')
       const source = await readFile(path, 'utf8')
       if (/application\/ld\+json|schema\.org|@context/.test(source)) declarations.push(path)
-      if (/'@type': 'WebSite'/.test(source)) identity.push(path)
     }
   }
-  assert.deepEqual(identity, ['app/page.tsx'])
-  assert.deepEqual(declarations.sort(), ['app/page.tsx', 'components/sale-calendar-page.tsx', 'components/sale-series-page.tsx', 'lib/structured-data.ts'])
+  assert.deepEqual(declarations, ['app/page.tsx'])
 })
 
 for (const [locale, copy, otherCopy] of [['en', enCopy, esCopy], ['es', esCopy, enCopy]]) {

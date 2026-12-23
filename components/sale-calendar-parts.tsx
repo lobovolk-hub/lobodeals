@@ -70,7 +70,8 @@ export function PastCampaignList({
             <span className="text-sm text-[#b9b6b1]" data-date-basis={dates.basis}>
               {formatDayRange(dates, locale)}
               <span className="ml-2 text-xs uppercase tracking-[0.12em] text-[#71706e]">
-                {t(locale, dates.basis === 'official' ? 'Official dates' : 'Seen live on LoboDeals')}
+                {t(locale, dates.basis === 'official' ? 'Official dates'
+                  : dates.basis === 'observed' ? 'Seen live on LoboDeals' : 'Last seen live')}
               </span>
             </span>
           </li>
@@ -138,6 +139,39 @@ function SaleName({ locale, entry }: { locale: Locale; entry: SaleAnswer }) {
 function withSale(text: string, sale: ReactNode) {
   const [before, after] = text.split('\u0000')
   return <>{before}{sale}{after}</>
+}
+
+/** Direct answer to "when is this sale?": live or next edition, then the last one. */
+export function SeriesAnswer({ locale, summary, last }: {
+  locale: Locale
+  summary: NextSaleSummary
+  last?: HistoryCampaign
+}) {
+  const { live, next } = summary
+  const lines: string[] = []
+  if (live) {
+    lines.push(live.to
+      ? t(locale, 'Live now until {date}.', { date: formatDay(live.to, locale) })
+      : t(locale, 'Live now. The store has not published an end date.'))
+  }
+  if (next) {
+    lines.push(t(locale, 'Next edition: {dates}.', {
+      dates: formatDayRange({ basis: 'official', from: next.from, to: next.to }, locale),
+    }))
+  }
+  if (!live && !next) lines.push(t(locale, 'Dates for the next edition have not been announced yet.'))
+  if (last) {
+    const dates = campaignDates(last)
+    lines.push(dates.basis === 'last-seen'
+      ? t(locale, 'Last edition: last seen live on {date}.', { date: formatDay(last.lastSeen, locale) })
+      : t(locale, dates.basis === 'official' ? 'Last edition: {dates}.' : 'Last edition, as seen on LoboDeals: {dates}.',
+        { dates: formatDayRange(dates, locale) }))
+  }
+  return (
+    <ul className="mt-4 max-w-3xl space-y-1.5 text-base leading-7 font-semibold text-white" data-series-answer>
+      {lines.map((line) => <li key={line}>{line}</li>)}
+    </ul>
+  )
 }
 
 /** Direct answer to "when is the next {store} sale?", from official dates only. */

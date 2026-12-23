@@ -187,5 +187,15 @@ export const en = {
   "{store} has not announced its next sale yet.": "{store} has not announced its next sale yet.",
   "When is the next {store} sale? Live, upcoming and past official sale campaigns.": "When is the next {store} sale? Live, upcoming and past official sale campaigns.",
   "Dates & history": "Dates & history",
+  "Live now until {date}.": "Live now until {date}.",
+  "Live now. The store has not published an end date.": "Live now. The store has not published an end date.",
+  "Next edition: {dates}.": "Next edition: {dates}.",
+  "Last edition: {dates}.": "Last edition: {dates}.",
+  "Last edition: last seen live on {date}.": "Last edition: last seen live on {date}.",
+  "Last seen live": "Last seen live",
+  "Last edition, as seen on LoboDeals: {dates}.": "Last edition, as seen on LoboDeals: {dates}.",
+  "{sale} is live now until {date}.": "{sale} is live now until {date}.",
+  "Next {sale}: {dates}.": "Next {sale}: {dates}.",
+  "More recurring sales at {store}": "More recurring sales at {store}",
 } as const
 export type MessageKey = keyof typeof en

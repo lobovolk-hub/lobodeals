@@ -1253,7 +1253,7 @@ test('Xbox Store can finish a known campaign from its date-only official landing
 })
 
 const psGraphqlUrl = 'https://web.np.playstation.com/api/graphql/v1/op'
-const psBlogUrl = 'https://blog.playstation.com/category/ps-store/'
+const psBlogUrl = 'https://blog.playstation.com/feed/'
 const psExperienceHash =
   'b5078800ed1bdebee9800979f9306abeadc5169030263f7095fe573b12e52270'
 const psDefaultViewHash =
@@ -7345,4 +7345,66 @@ test('Epic keeps a sale landing that also mentions free games', async () => {
   })
 
   assert.deepEqual(result.campaigns.map(({ name }) => name), ['Black Friday'])
+})
+
+const psHolidayView = 'df5c14f5-e4cd-11f1-acfb-7aaf57713233'
+const psHolidayPost = 'https://blog.playstation.com/2026/12/21/playstation-stores-holiday-sale-promotion-starts-december-21/'
+const psHolidayDeals = (link = { __typename: 'EMSLink', localizedName: null, target: psHolidayView, type: 'EMS_VIEW' }) => psView({
+  purpose: 'COLLECTION', reportingName: 'DEALSTOP', components: [{
+    __typename: 'EMSImageComponent', altText: 'Holiday Sale', link,
+    imageUrl: 'https://image.api.playstation.com/pr/bam-art/238/326/holiday.png',
+    telemetryData: { interactAction: '[CRO]_[PROMO]_JANUARY_SALE_2026_PART_1_-_WEB_-_TOP_DEALS' },
+  }],
+})
+const psFeed = (...items) => '<rss version="2.0"><channel>' + items.map(([title, link]) =>
+  '<item><title>' + title + '</title><link>' + link + '</link></item>').join('') + '</channel></rss>'
+const psHolidayArticle = (window) => '<meta property="og:title" content="PlayStation Store’s Holiday Sale promotion starts December 21">' +
+  '<article class="post-single"><p>Enjoy discounts across selected games.</p><p>*PlayStation Store’s Holiday Sale promotion ' + window + '</p></article>'
+
+test('PlayStation publishes a promotion linked to its own store view with the official post dates', async () => {
+  const run = async (window) => {
+    const fixture = psFixtureFetch({
+      dealsViews: [psHolidayDeals(), psDealsNavigation()],
+      blogHtml: psFeed(['PlayStation Store’s Holiday Sale promotion starts December 21', psHolidayPost],
+        ['Share of the Week', 'https://blog.playstation.com/2026/12/18/share-of-the-week/']),
+      blogArticles: { [psHolidayPost]: psHolidayArticle(window) },
+    })
+    const result = await runPlayStationStoreAdapter({ now: new Date('2026-12-23T18:00:00Z'), fetch: fixture.fetch })
+    // Unrelated posts are never opened: the fixture throws on unknown URLs.
+    assert.equal(fixture.calls.some(({ href }) => href.includes('share-of-the-week')), false)
+    assert.equal(result.campaigns.length, 1)
+    return result.campaigns[0]
+  }
+  const official = await run('starts Monday December 21@ 00:00 PST/GMT/JST until Wednesday January 20 @ 23:59 PST/GMT/JST.')
+  assert.equal(official.name, 'Holiday Sale')
+  assert.equal(official.state, 'live')
+  assert.equal(official.officialUrl, 'https://store.playstation.com/en-us/view/experience-us/' + psHolidayView)
+  assert.deepEqual(official.starts, { precision: 'date', value: '2026-12-21' })
+  assert.deepEqual(official.ends, { precision: 'date', value: '2027-01-20' })
+  // A weekday that contradicts the date keeps the sale but never its dates.
+  const contradictory = await run('starts Monday December 21 until Friday January 20 @ 23:59 PST/GMT/JST.')
+  assert.equal(contradictory.name, 'Holiday Sale')
+  assert.equal(contradictory.starts, undefined)
+  assert.equal(contradictory.ends, undefined)
+})
+
+test('PlayStation ignores malformed view targets', async () => {
+  const fixture = psFixtureFetch({ dealsViews: [
+    psHolidayDeals({ __typename: 'EMSLink', target: '../account', type: 'EMS_VIEW' }), psDealsNavigation()] })
+  const result = await runPlayStationStoreAdapter({ now: new Date('2026-12-23T18:00:00Z'), fetch: fixture.fetch })
+  assert.deepEqual(result.campaigns, [])
+})
+
+test('Xbox reads the hub end date of a December sale as next January and still retires it afterwards', async () => {
+  const hub = 'https://www.xbox.com/en-US/promotions/sales/sales-and-specials'
+  const key = 'CAMPSITECHANNEL.GAMES.SALE.2026.COUNTDOWNSALE'
+  const page = '<script>{"channelMetadata":{"' + key + '":{"type":2,"data":{"channelTitleModuleData":' +
+    '{"title":"Countdown Sale","description":"Save up to 80%. Sale ends 1\\u002F6."}}}}}</script>'
+  const run = (now) => runMicrosoftStoreAdapter({ now: new Date(now), fetch: async (input) =>
+    new Response(input.toString() === hub ? page : '<title>List</title>') })
+  const live = await run('2026-12-23T18:00:00Z')
+  assert.equal(live.campaigns[0].name, 'Countdown Sale')
+  assert.equal(live.campaigns[0].state, 'live')
+  assert.deepEqual(live.campaigns[0].ends, { precision: 'date', value: '2027-01-06' })
+  assert.deepEqual((await run('2027-01-09T18:00:00Z')).campaigns, [])
 })

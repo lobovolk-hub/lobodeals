@@ -2,6 +2,10 @@ import { exactBoundary } from './campaign.ts'
 import { textFromHtml } from './html.ts'
 import type { SourceBoundary } from './types.ts'
 
+// A yearless January end printed on a sale that is on the store today is next
+// January only when it is this close; anything further stays unresolved.
+const ROLLOVER_WINDOW_MS = 45 * 86_400_000
+
 export function nintendoStoreEnd(
   html: string, name: string, now: Date, knownEndsOn: readonly string[] = [],
   knownEndsAt: readonly string[] = []
@@ -24,6 +28,11 @@ export function nintendoStoreEnd(
     collect(content?.merchandisedGrid)
     if (Array.isArray(content?.pageSections)) {
       for (const section of content.pageSections) collect(section?.storyModuleOrCuratedProductList, matches(section?.deepLink))
+    }
+    // The store menu's featured promotions name the sale together with its end.
+    const promos = raw ? JSON.parse(raw)?.props?.pageProps?.content?.searchContent?.flyoverFeaturedPromos : undefined
+    if (Array.isArray(promos)) {
+      for (const promo of promos) if (matches(promo?.label)) texts.push(textFromHtml(promo.label))
     }
     // For server-rendered prose, require campaign identity in the same element.
     for (const element of html.matchAll(/<(?:p|h[1-6])\b[^>]*>([\s\S]*?)<\/(?:p|h[1-6])>/gi)) {
@@ -50,18 +59,20 @@ export function nintendoStoreEnd(
       }
     })]
     const ends = new Set<number>()
-    const pattern = /\b(?:ends?|ending|until)\s+(?:on\s+)?(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?\s+at\s+(\d{1,2}):(\d{2})\s*(a\.?m\.?|p\.?m\.?)\s+PT\b/gi
+    const pattern = /\b(?:ends?|ending|until)\s+(?:on\s+)?(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?\s+at\s+(\d{1,2}):(\d{2})\s*(a\.?m\.?|p\.?m\.?)\s+P[SD]?T\b/gi
     for (const text of texts) for (const match of text.matchAll(pattern)) {
       const month = Number(match[1]), day = Number(match[2]), clock = Number(match[4]), minute = Number(match[5])
       const priorYears = new Set(knownDates.filter(date =>
         /^\d{4}-\d{2}-\d{2}$/.test(date) && Number(date.slice(5, 7)) === month && Number(date.slice(8)) === day
       ).map(date => Number(date.slice(0, 4))))
       if (!match[3] && priorYears.size > 1) return undefined
-      // Without prior evidence, never assign this year to a past Pacific date
-      // or guess next year. Same-day endings remain resolvable after their minute.
-      if (!match[3] && !priorYears.size &&
-          (month < current.month || (month === current.month && day < current.day))) return undefined
-      const year = match[3] ? Number(match[3]) : [...priorYears][0] ?? current.year
+      // Without prior evidence, never assign this year to a past Pacific date.
+      // Next year is accepted only inside the short rollover window above.
+      // Same-day endings remain resolvable after their minute.
+      const past = month < current.month || (month === current.month && day < current.day)
+      const nextYear = past && Date.UTC(current.year + 1, month - 1, day) - now.getTime() <= ROLLOVER_WINDOW_MS
+      if (!match[3] && !priorYears.size && past && !nextYear) return undefined
+      const year = match[3] ? Number(match[3]) : [...priorYears][0] ?? current.year + (nextYear ? 1 : 0)
       if (clock < 1 || clock > 12 || minute > 59) return undefined
       const hour = clock % 12 + (/^p/i.test(match[6]) ? 12 : 0)
       const wall = Date.UTC(year, month - 1, day, hour, minute)

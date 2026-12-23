@@ -142,7 +142,8 @@ export function UpcomingCampaignList({ locale = 'en',
               ) : null}
 
               <span className={`inline-flex items-center font-bold text-white transition-colors group-hover:text-[#ef7777] ${compact ? 'min-h-6 text-xs' : 'min-h-11 text-sm lg:justify-end'}`}>
-                {t(locale, "Official sale")} <span className="ml-2" aria-hidden="true">↗</span>
+                {/* Valve announces future events in its public documentation, not on a sale page. */}
+                {t(locale, campaign.officialUrl.startsWith('https://partner.steamgames.com/') ? 'Official dates' : 'Official sale')} <span className="ml-2" aria-hidden="true">↗</span>
                 <span className="sr-only"> {t(locale, "(opens in a new tab)")}</span>
               </span>
             </a>

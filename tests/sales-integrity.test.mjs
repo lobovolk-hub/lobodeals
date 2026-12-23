@@ -923,10 +923,11 @@ test('Nintendo ambiguous, nonexistent, malformed and unscoped PT times remain be
   assert.equal(nintendoStoreEnd(timingPage('sale ends 9/26 at 8:59 p.m. PT'), 'Unrelated Sale', now), undefined)
   assert.equal(nintendoStoreEnd('<script id="__NEXT_DATA__">broken</script>', 'Example Sale', now), undefined)
 })
-test('Nintendo yearless end honors known matching date and rejects ambiguous rollover or conflicting years', () => {
+test('Nintendo yearless end honors known matching date, resolves a near January and rejects conflicting years', () => {
   const html = timingPage('sale ends 1/4 at 8:59 p.m. PT')
   const december = new Date('2026-12-28T12:00:00Z')
-  assert.equal(nintendoStoreEnd(html, 'Example Sale', december), undefined)
+  // A live sale one week from its printed January day can only mean next January.
+  assert.deepEqual(nintendoStoreEnd(html, 'Example Sale', december), exact('2027-01-05T04:59:00.000Z'))
   assert.deepEqual(nintendoStoreEnd(html, 'Example Sale', december, ['2027-01-04']), exact('2027-01-05T04:59:00.000Z'))
   assert.equal(nintendoStoreEnd(html, 'Example Sale', december, ['2026-01-04', '2027-01-04']), undefined)
 })
@@ -990,4 +991,20 @@ test('Nintendo persisted endsAt preserves end resolution and retirement on the f
   } })
   assert.deepEqual(result.campaigns, [])
   assert.deepEqual(result.explicitlyEndedSourceUids, [known.sourceUid])
+})
+
+test('Nintendo reads the menu promotion end in PST and publishes the sale name without its pitch', async () => {
+  const url = `${nintendoHub}play-the-hits/`
+  const page = `<meta property="og:title" content="Play the Hits - Nintendo Sales">` +
+    `<script id="__NEXT_DATA__">${JSON.stringify({ query: { slug: 'play-the-hits' }, props: { pageProps: {
+      content: { searchContent: { flyoverFeaturedPromos: [{ label: 'Other sale - Ends 1/9 at 11:59 p.m. PST' }, { label: 'Play the Hits sale - Ends 1/3 at 11:59 p.m. PST' }] } },
+      page: { content: { merchandisedGrid: [{ CONTENT_TYPE: 'promoRichTextCta', modifiers: [], heading: 'Play the Hits: Save on a variety of must-play digital games!' }] } },
+    } } })}</script>`
+  const result = await runNintendoEshopAdapter({ now: new Date('2026-12-23T18:00:00Z'), fetch: async input => {
+    if (input.toString() === nintendoHub) return new Response(`<a href="${url}">Play the Hits</a>`)
+    if (input.toString() === url) return new Response(page)
+    return new Response('<script id="__NEXT_DATA__">{"props":{"pageProps":{"initialApolloState":{}}}}</script>')
+  } })
+  assert.equal(result.campaigns[0].name, 'Play the Hits Sale')
+  assert.deepEqual(result.campaigns[0].ends, exact('2027-01-04T07:59:00.000Z'))
 })

@@ -197,6 +197,14 @@ function tabName(title: string, label: string): string {
     : `${identity} Sale`
 }
 
+// "Play the Hits: Save on a variety of must-play digital games!" is a sale name
+// followed by its pitch; publish the name.
+function headingName(heading: string): string {
+  const name = /^([^:]{3,60}):\s+(?:save|shop|get|enjoy|grab|discover)\b/i.exec(heading)?.[1].trim()
+  if (!name) return heading
+  return /\b(?:sale|sales|deals)\b/i.test(name) ? name : `${name} Sale`
+}
+
 function activeTabHeading(html: string, officialUrl: string): string | undefined {
   try {
     const raw = /<script\b[^>]*id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i.exec(html)?.[1]
@@ -216,7 +224,7 @@ function activeTabHeading(html: string, officialUrl: string): string | undefined
         !/^(?:all\s+)?(?:sales?|deals|sales\s*(?:&|and)\s*deals)$/i.test(heading)
         ? [heading] : []
     })
-    return headings.length === 1 ? headings[0] : undefined
+    return headings.length === 1 ? headingName(headings[0]) : undefined
   } catch {
     return undefined
   }

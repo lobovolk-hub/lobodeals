@@ -15,13 +15,13 @@ import { t } from '@/lib/i18n'
 import type { Locale } from '@/lib/locale'
 import { localizedHref } from '@/lib/localized-routes'
 import { summarizeNextSale } from '@/lib/next-sale'
-import { pastCampaigns } from '@/lib/sale-calendar'
+import { formatDay, formatDayRange, pastCampaigns, withoutCurrentEditions } from '@/lib/sale-calendar'
 import { getSeriesForStore, getStoreByCalendarSlug, storeCalendarPath, storeCalendarSlugs } from '@/lib/sale-series'
 import { getCampaignsByStore, projectCampaignStores, projectPublicCampaigns } from '@/lib/sales'
 import { getSalesRenderTime } from '@/lib/sales-render-time'
 import { loadSalesFeed, loadSalesHistory } from '@/lib/sales-source'
 import { createPageMetadata } from '@/lib/seo'
-import { getStorePublicHref, stores, type StoreSlug } from '@/lib/stores'
+import { getStorePublicHref, stores, type Store, type StoreSlug } from '@/lib/stores'
 
 type CalendarPageProps = {
   locale?: Locale
@@ -42,6 +42,22 @@ export function notFoundMetadata(locale: Locale): Metadata {
   }
 }
 
+// Search results show this text: answer with official dates when they exist.
+async function calendarDescription(store: Store, locale: Locale): Promise<string> {
+  const [salesFeed, now] = await Promise.all([loadSalesFeed(), getSalesRenderTime()])
+  const { live, next, nextMajor } = summarizeNextSale(getCampaignsByStore(salesFeed.campaigns, store.slug), new Date(now))
+  const upcoming = nextMajor ?? next
+  const facts = [
+    ...(live?.to ? [t(locale, 'Live now: {sale}, until {date}.', { sale: live.campaign.name, date: formatDay(live.to, locale) })] : []),
+    ...(upcoming ? [t(locale, upcoming.series ? 'Next major sale: {sale}, {dates}.' : 'Next sale: {sale}, {dates}.', {
+      sale: upcoming.campaign.name,
+      dates: formatDayRange({ basis: 'official', from: upcoming.from, to: upcoming.to }, locale),
+    })] : []),
+  ]
+  const fallback = t(locale, 'When is the next {store} sale? Live, upcoming and past official sale campaigns.', { store: store.name })
+  return facts.length > 0 ? `${fallback.split('? ')[0]}? ${facts.join(' ')}` : fallback
+}
+
 export async function generateMetadata({ params, locale = 'en' }: CalendarPageProps): Promise<Metadata> {
   const store = getStoreByCalendarSlug((await params).store)
   if (!store) return notFoundMetadata(locale)
@@ -51,7 +67,7 @@ export async function generateMetadata({ params, locale = 'en' }: CalendarPagePr
     title: locale === 'en'
       ? `Next ${store.name} Sale: Dates & Sale Calendar`
       : `Próxima oferta de ${store.name}: fechas y calendario`,
-    description: t(locale, 'When is the next {store} sale? Live, upcoming and past official sale campaigns.', { store: store.name }),
+    description: await calendarDescription(store, locale),
     canonical: storeCalendarPath(store.slug as StoreSlug),
   })
 }
@@ -65,7 +81,8 @@ export default async function SaleCalendarPage({ params, locale = 'en' }: Calend
   ])
   const campaigns = getCampaignsByStore(salesFeed.campaigns, store.slug)
   const currentIds = new Set(campaigns.map((campaign) => campaign.id))
-  const past = pastCampaigns(history.campaigns.filter((campaign) => campaign.storeSlug === store.slug), currentIds, initialTime)
+  const storeHistory = history.campaigns.filter((campaign) => campaign.storeSlug === store.slug)
+  const past = withoutCurrentEditions(pastCampaigns(storeHistory, currentIds, initialTime), campaigns, storeHistory)
   const series = getSeriesForStore(store.slug)
   const summary = summarizeNextSale(campaigns, new Date(initialTime))
 

@@ -4,7 +4,7 @@ import {
   type OfficialCampaign,
 } from './sales'
 import type { SalesAvailability } from './sales-availability'
-import { toHistoryCampaign, type HistoryCampaign } from './sale-calendar'
+import { toHistoryCampaign, withoutSeasonalDuplicates, type HistoryCampaign } from './sale-calendar'
 import { getStoreBySlug, type StoreSlug } from './stores'
 import {
   isEpicSnapshotMember,
@@ -131,7 +131,7 @@ async function loadCampaigns(): Promise<Readonly<{
       return isEpicSnapshotMember(row, pointer)
     })
     return {
-      campaigns: validateOfficialCampaigns(members.map(toOfficialCampaign)),
+      campaigns: withoutSeasonalDuplicates(validateOfficialCampaigns(members.map(toOfficialCampaign))),
       unavailable: false,
     }
   } catch (error) {

@@ -7,14 +7,26 @@ import {
   CalendarNote,
   CalendarSection,
   PastCampaignList,
+  SeriesAnswer,
+  SeriesLinks,
 } from '@/components/sale-calendar-parts'
 import { notFoundMetadata } from '@/components/sale-calendar-page'
 import { t } from '@/lib/i18n'
 import type { Locale } from '@/lib/locale'
 import { localizedHref } from '@/lib/localized-routes'
-import { boundaryDay, pastCampaigns, type HistoryCampaign } from '@/lib/sale-calendar'
+import { summarizeNextSale, type NextSaleSummary } from '@/lib/next-sale'
+import {
+  boundaryDay,
+  campaignStartDay,
+  formatDay,
+  formatDayRange,
+  pastCampaigns,
+  withoutCurrentEditions,
+  type HistoryCampaign,
+} from '@/lib/sale-calendar'
 import {
   getSaleSeries,
+  getSeriesForStore,
   saleSeries,
   saleSeriesPath,
   storeCalendarPath,
@@ -43,8 +55,8 @@ export function generateStaticParams() {
 
 function campaignDay(campaign: OfficialCampaign, history: readonly HistoryCampaign[]): string | undefined {
   if (campaign.starts) return boundaryDay(campaign.starts)
-  return history.find((entry) => entry.id === campaign.id)?.firstSeen ??
-    (campaign.ends ? boundaryDay(campaign.ends) : undefined)
+  const seen = history.find((entry) => entry.id === campaign.id)
+  return seen ? campaignStartDay(seen) : campaign.ends ? boundaryDay(campaign.ends) : undefined
 }
 
 async function loadSeries(series: SaleSeries) {
@@ -53,23 +65,36 @@ async function loadSeries(series: SaleSeries) {
     .filter((campaign) => series.match.test(campaign.name.trim()))
   const matchedHistory = history.campaigns.filter((campaign) =>
     campaign.storeSlug === series.storeSlug && series.match.test(campaign.name))
-  const past = pastCampaigns(matchedHistory, new Set(current.map((campaign) => campaign.id)), now, Infinity)
+  const past = withoutCurrentEditions(
+    pastCampaigns(matchedHistory, new Set(current.map((campaign) => campaign.id)), now, Infinity),
+    current, matchedHistory,
+  )
+  const summary = summarizeNextSale(current, new Date(now))
   const days = current.map((campaign) => campaignDay(campaign, matchedHistory)).filter(Boolean) as string[]
   const year = days.length > 0 ? days.sort()[0].slice(0, 4) : undefined
-  return { salesFeed, history, now, current, past, year }
+  return { salesFeed, history, now, current, past, summary, year }
+}
+
+// Search results show this sentence, so lead with the official dates.
+function datesSentence(sale: string, { live, next }: NextSaleSummary, locale: Locale): string | undefined {
+  if (live?.to) return t(locale, '{sale} is live now until {date}.', { sale, date: formatDay(live.to, locale) })
+  if (!next) return undefined
+  return t(locale, 'Next {sale}: {dates}.', {
+    sale, dates: formatDayRange({ basis: 'official', from: next.from, to: next.to }, locale),
+  })
 }
 
 export async function generateMetadata({ params, locale = 'en' }: SeriesPageProps): Promise<Metadata> {
   const { store, series: seriesSlug } = await params
   const series = getSaleSeries(store, seriesSlug)
   if (!series) return notFoundMetadata(locale)
-  const { year } = await loadSeries(series)
+  const { year, summary } = await loadSeries(series)
   const sale = year ? `${series.name} ${year}` : series.name
   return createPageMetadata({
     locale,
     localizedDescription: true,
     title: t(locale, '{sale}: dates and status', { sale }),
-    description: `${series.about[locale]} ${t(locale, 'See whether it is live, its official dates and past editions.')}`,
+    description: `${datesSentence(series.name, summary, locale) ?? series.about[locale]} ${t(locale, 'See whether it is live, its official dates and past editions.')}`,
     canonical: saleSeriesPath(series),
   })
 }
@@ -80,11 +105,13 @@ export default async function SaleSeriesPage({ params, locale = 'en' }: SeriesPa
   const store = series ? getStoreBySlug(series.storeSlug) : undefined
   if (!series || !store) notFound()
 
-  const { salesFeed, history, now, current, past, year } = await loadSeries(series)
+  const { salesFeed, history, now, current, past, summary, year } = await loadSeries(series)
+  const siblings = getSeriesForStore(series.storeSlug).filter((entry) => entry !== series)
 
   return (
     <main>
       <CalendarHeader eyebrow={`${store.name} · ${t(locale, 'Recurring sales')}`} title={year ? `${series.name} ${year}` : series.name}>
+        <SeriesAnswer locale={locale} summary={summary} last={past[0]} />
         <p className="mt-3 max-w-3xl text-base leading-7 text-[#d5d2cd]">{series.about[locale]}</p>
         <p className="mt-3 text-sm">
           <Link
@@ -122,6 +149,12 @@ export default async function SaleSeriesPage({ params, locale = 'en' }: SeriesPa
           <CalendarNote>{t(locale, 'No past editions recorded yet.')}</CalendarNote>
         )}
       </CalendarSection>
+
+      {siblings.length > 0 ? (
+        <CalendarSection id="series-siblings-heading" title={t(locale, 'More recurring sales at {store}', { store: store.name })}>
+          <SeriesLinks locale={locale} series={siblings} />
+        </CalendarSection>
+      ) : null}
     </main>
   )
 }

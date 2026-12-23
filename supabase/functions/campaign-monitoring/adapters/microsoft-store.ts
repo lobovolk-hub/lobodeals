@@ -195,9 +195,22 @@ function validDateBoundary(
   return dateBoundary(canonicalDate(year, month, day))
 }
 
+// Xbox prints ends such as "Sale ends 1/6" without a year, while the channel
+// identity carries the year the sale was created. A Countdown Sale created in
+// December therefore ends the following January: take whichever of those two
+// years puts the printed day closest to today.
+function yearlessEnd(year: number, month: number, day: number, now: Date): SourceBoundary | undefined {
+  return [year, year + 1]
+    .flatMap((candidate) => validDateBoundary(candidate, month, day) ?? [])
+    .sort((left, right) =>
+      Math.abs(Date.parse(left.value) - now.getTime()) - Math.abs(Date.parse(right.value) - now.getTime())
+    )[0]
+}
+
 function dateOnlyEnd(
   phrase: string,
-  defaultYear?: number
+  defaultYear: number | undefined,
+  now: Date
 ): SourceBoundary | undefined {
   const numeric =
     /\b(?:ends?|until|through)\s+(?:on\s+)?(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?\b/i.exec(
@@ -205,15 +218,10 @@ function dateOnlyEnd(
     )
 
   if (numeric) {
-    const year = numeric[3] ? Number(numeric[3]) : defaultYear
-
-    return year
-      ? validDateBoundary(
-          year,
-          Number(numeric[1]),
-          Number(numeric[2])
-        )
-      : undefined
+    const month = Number(numeric[1])
+    const day = Number(numeric[2])
+    if (numeric[3]) return validDateBoundary(Number(numeric[3]), month, day)
+    return defaultYear ? yearlessEnd(defaultYear, month, day, now) : undefined
   }
 
   const named =
@@ -224,11 +232,9 @@ function dateOnlyEnd(
   if (!named) return undefined
 
   const month = monthNumber(named[1])
-  const year = named[3] ? Number(named[3]) : defaultYear
-
-  return month && year
-    ? validDateBoundary(year, month, Number(named[2]))
-    : undefined
+  if (!month) return undefined
+  if (named[3]) return validDateBoundary(Number(named[3]), month, Number(named[2]))
+  return defaultYear ? yearlessEnd(defaultYear, month, Number(named[2]), now) : undefined
 }
 
 function escapeRegex(value: string): string {
@@ -268,7 +274,8 @@ function embeddedChannelTitleText(
 }
 function campaignEndBoundary(
   text: string,
-  identity: string
+  identity: string,
+  now: Date
 ): SourceBoundary | undefined {
   const defaultYear = identityYear(identity)
 
@@ -282,7 +289,7 @@ function campaignEndBoundary(
     if (exact.length > 0) {
       return exact[exact.length - 1]
     }
-    const dateOnly = dateOnlyEnd(endText, defaultYear)
+    const dateOnly = dateOnlyEnd(endText, defaultYear, now)
     if (dateOnly) return dateOnly
   }
 
@@ -333,7 +340,8 @@ async function discoverCampaignTiming(
         html,
         identity
       )}`,
-      identity
+      identity,
+      now
     )
 
     return {
@@ -397,7 +405,8 @@ async function verifyKnownXboxCampaigns(
               html,
               known.sourceUid
             )}`,
-            known.sourceUid
+            known.sourceUid,
+            now
           )
 
           return clearlyEnded(ends, now)
@@ -451,6 +460,7 @@ export const runMicrosoftStoreAdapter: StoreAdapter = async ({
         match[2]
       ) as {
         title?: unknown
+        description?: unknown
       }
 
       const name =
@@ -466,6 +476,10 @@ export const runMicrosoftStoreAdapter: StoreAdapter = async ({
         detected.push({
           key: match[1],
           name,
+          // The hub itself prints the end ("Save up to 80%. Sale ends 1/6.").
+          ...(typeof metadata.description === 'string'
+            ? { timingText: metadata.description }
+            : {}),
         })
       }
     } catch {
@@ -479,7 +493,7 @@ export const runMicrosoftStoreAdapter: StoreAdapter = async ({
       ({ key }) => key.toLowerCase()
     ).map(async ({ key, name, officialUrl: publishedUrl, timingText }) => {
       if (publishedUrl) {
-        const ends = timingText ? campaignEndBoundary(timingText, name + ' ' + key) : undefined
+        const ends = timingText ? campaignEndBoundary(timingText, name + ' ' + key, now) : undefined
         return campaign({
           sourceUid: key.toLowerCase(), name, storeSlug: 'microsoft-store',
           state: clearlyEnded(ends, now) ? 'ended' : 'live', lifecycleBasis: 'official-source',
@@ -513,17 +527,18 @@ export const runMicrosoftStoreAdapter: StoreAdapter = async ({
           ),
         ])
 
+      const ends = timing.ends ??
+        (timingText ? campaignEndBoundary(timingText, key, now) : undefined)
+
       return campaign({
         sourceUid: key.toLowerCase(),
         name,
         storeSlug: 'microsoft-store',
-        state: timing.ended
+        state: timing.ended || clearlyEnded(ends, now)
           ? 'ended'
           : 'live',
         lifecycleBasis: 'official-source',
-        ...(timing.ends
-          ? { ends: timing.ends }
-          : {}),
+        ...(ends ? { ends } : {}),
         officialUrl,
         sourceUrl: SOURCE_URL,
         ...(artworkUrl

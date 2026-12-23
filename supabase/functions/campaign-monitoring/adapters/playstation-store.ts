@@ -3,6 +3,7 @@ import {
   exactTimeState,
   isExcludedCampaignText,
   isSaleCampaignText,
+  monthNumber,
 } from '../_shared/campaign.ts'
 import { extractOfficialArtwork, isSafeArtworkUrl } from '../_shared/artwork.ts'
 import { extractAnchors, extractMeta, textFromHtml, uniqueBy } from '../_shared/html.ts'
@@ -23,7 +24,9 @@ import type {
 
 const DEALS_URL = 'https://store.playstation.com/en-us/pages/deals'
 const LATEST_URL = 'https://store.playstation.com/en-us/pages/latest'
-const BLOG_URL = 'https://blog.playstation.com/category/ps-store/'
+// The blog's robots.txt disallows /category/, /tag/ and search listings; its
+// public feed is allowed and also carries posts filed outside "PS Store".
+const BLOG_URL = 'https://blog.playstation.com/feed/'
 const GRAPHQL_URL = 'https://web.np.playstation.com/api/graphql/v1/op'
 const STORE_CLIENT_ID = 'b6de8d4d-bf9b-11ee-ad2a-aea73dc1ea43'
 const GET_EXPERIENCE_HASH =
@@ -100,6 +103,8 @@ type NameCandidate = Readonly<{
 type StoreCandidate = {
   defaultReportingName?: string
   categoryId: string
+  // Set when Sony links the promotion to a dedicated view instead of a category.
+  view: boolean
   current: boolean
   experienceId: string
   images: string[]
@@ -119,7 +124,14 @@ type CampaignTiming = Readonly<{
   state: 'live' | 'upcoming' | null
 }>
 
+type PromotionWindow = Readonly<{
+  title: string
+  starts: SourceBoundary
+  ends: SourceBoundary
+}>
+
 type ParsedBlogArticle = Readonly<{
+  promotionWindow?: PromotionWindow
   allowsStoreNameMatch?: boolean
   campaign: DetectedCampaign | null
   endedIdentity?: string
@@ -575,6 +587,20 @@ function categoryLink(entry: EmsComponent): Readonly<{
   }
 }
 
+// Large promotions (Holiday Sale, December 2026) link to their own store view.
+function promotionLink(entry: EmsComponent): Readonly<{
+  categoryId: string
+  localizedKeyId?: string
+  view: boolean
+}> | null {
+  const category = categoryLink(entry)
+  if (category) return { ...category, view: false }
+  if (entry.link?.type !== 'EMS_VIEW' || !entry.link.target) return null
+  return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(entry.link.target)
+    ? { categoryId: entry.link.target, view: true }
+    : null
+}
+
 function currentCta(entry: EmsComponent): boolean {
   return /^(?:save|shop|buy|view|explore)(?:\s+the)?(?:\s+sale|\s+deals?)?\s+now$/i.test(
     entry.text ?? entry.telemetryData?.interactCta ?? ''
@@ -646,7 +672,7 @@ function storeCandidates(
       const evidence = candidateView(experience.alias, view)
       if (!evidence) continue
       const linked = uniqueBy(view.components.flatMap((entry) => {
-        const link = categoryLink(entry)
+        const link = promotionLink(entry)
         return link ? [{ entry, link }] : []
       }), ({ link }) => link.categoryId)
       for (const { entry, link } of linked) {
@@ -680,6 +706,7 @@ function storeCandidates(
         }
         mergeStoreCandidate(candidates, {
           categoryId: link.categoryId,
+          view: link.view,
           current: evidence.current,
           experienceId: experience.id,
           images: associated.flatMap((component) =>
@@ -739,6 +766,12 @@ function bestName(names: readonly NameCandidate[]): string | null {
 
 function canonicalCategoryUrl(categoryId: string): string {
   return `https://store.playstation.com/en-us/category/${categoryId}/1`
+}
+
+function candidateUrl(candidate: StoreCandidate): string {
+  return candidate.view
+    ? `https://store.playstation.com/en-us/view/${candidate.experienceId}/${candidate.categoryId}`
+    : canonicalCategoryUrl(candidate.categoryId)
 }
 
 function playStationArtwork(values: readonly string[]): string | undefined {
@@ -913,7 +946,7 @@ function detectedStoreCampaign(
   const name = bestName(candidate.names) ?? (candidate.current && approved &&
     candidate.defaultReportingName === approved.reportingName &&
     (!approved.artworkUrl || candidate.images.includes(approved.artworkUrl)) ? approved.name : null)
-  const officialUrl = canonicalCategoryUrl(candidate.categoryId)
+  const officialUrl = candidateUrl(candidate)
   const timing = campaignTiming(
     candidate.publicText.join(' '),
     now,
@@ -938,9 +971,25 @@ function detectedStoreCampaign(
   }
 }
 
+// Feed entries are read as title + link only, and only sale-like posts are
+// opened, so the monitor requests a handful of public articles per cycle.
+function feedEntries(xml: string): readonly { href: string; label: string }[] {
+  return [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].flatMap(([, item]) => {
+    const href = /<link>\s*([^<\s]+)\s*<\/link>/i.exec(item)?.[1]
+    const label = textFromHtml(
+      (/<title>([\s\S]*?)<\/title>/i.exec(item)?.[1] ?? '').replace(/^\s*<!\[CDATA\[|\]\]>\s*$/g, '')
+    )
+    return href && /^https:\/\//.test(href) &&
+      (CAMPAIGN_COMMERCIAL_PATTERN.test(label) || /\b(?:black friday|days of play)\b/i.test(label))
+      ? [{ href, label }]
+      : []
+  })
+}
+
 function blogCampaignLinks(html: string): readonly { href: string; label: string }[] {
+  const feed = /<rss\b/i.test(html)
   return uniqueBy(
-    extractAnchors(html, BLOG_URL).filter(({ href }) => {
+    (feed ? feedEntries(html) : extractAnchors(html, BLOG_URL)).filter(({ href }) => {
       const url = new URL(href)
       return (
         url.hostname === 'blog.playstation.com' &&
@@ -1262,6 +1311,55 @@ function qualifyingBlogSale(
   return hasCampaignBreadthEvidence(combined, articleHtml)
 }
 
+const PROMOTION_WINDOW =
+  /\bstarts?\s+(?:on\s+)?(?:(\w+day),?\s+)?([A-Z][a-z]+)\s+(\d{1,2})\s*(?:@|at)?[^.;]{0,40}?\buntil\s+(?:(\w+day),?\s+)?([A-Z][a-z]+)\s+(\d{1,2})\b/
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+
+// Store posts close with their regional window, for example "starts Monday
+// December 21@ 00:00 PST/GMT/JST until Wednesday January 20 @ 23:59 PST/GMT/JST".
+// The year comes from the post's own date and every printed weekday must agree
+// with it. One hour for three timezones is not one instant, so keep the days.
+function promotionWindow(articleHtml: string, title: string, href: string): PromotionWindow | undefined {
+  const published = /\/(\d{4})\/(\d{2})\/(\d{2})\//.exec(new URL(href).pathname)
+  const match = PROMOTION_WINDOW.exec(textFromHtml(articleHtml))
+  if (!published || !match) return undefined
+  const publishedAt = Date.UTC(Number(published[1]), Number(published[2]) - 1, Number(published[3]))
+  const resolve = (weekday: string | undefined, monthName: string, day: string, from: number): number | undefined => {
+    const month = monthNumber(monthName)
+    if (!month) return undefined
+    const year = new Date(from).getUTCFullYear()
+    const instant = [year, year + 1]
+      .map((candidate) => Date.UTC(candidate, month - 1, Number(day)))
+      .find((candidate) => candidate >= from)
+    if (instant === undefined) return undefined
+    const date = new Date(instant)
+    if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== Number(day)) return undefined
+    return !weekday || WEEKDAYS[date.getUTCDay()] === weekday.toLowerCase() ? instant : undefined
+  }
+  // Posts go up shortly before, or on, the first day of the promotion.
+  const starts = resolve(match[1], match[2], match[3], publishedAt - 3 * 86_400_000)
+  const ends = starts === undefined ? undefined : resolve(match[4], match[5], match[6], starts + 86_400_000)
+  if (starts === undefined || ends === undefined ||
+      starts - publishedAt > 14 * 86_400_000 || ends - starts > 60 * 86_400_000) return undefined
+  const boundary = (instant: number): SourceBoundary =>
+    ({ precision: 'date', value: new Date(instant).toISOString().slice(0, 10) })
+  return { title, starts: boundary(starts), ends: boundary(ends) }
+}
+
+// Dates only enrich a promotion the Store itself shows today under that name.
+function withPromotionWindow(
+  entry: DetectedCampaign, windows: readonly PromotionWindow[], now: Date
+): DetectedCampaign {
+  if (entry.starts || entry.ends || entry.state !== 'live') return entry
+  const today = now.toISOString().slice(0, 10)
+  const name = ` ${normalizedWords(entry.name).join(' ')} `
+  const matches = windows.filter(({ title, ends }) =>
+    ` ${normalizedWords(title).join(' ')} `.includes(name) && ends.value >= today)
+  return matches.length === 1
+    ? { ...entry, starts: matches[0].starts, ends: matches[0].ends }
+    : entry
+}
+
 async function parseBlogArticle(
   fetcher: typeof fetch,
   now: Date,
@@ -1271,7 +1369,9 @@ async function parseBlogArticle(
   const html = await fetchOfficialText(fetcher, href)
   const articleHtml = blogArticleBody(html)
   const title = cleanCampaignName(extractMeta(html, 'og:title') ?? label)
-  if (!title) return { campaign: null }
+  const window = promotionWindow(articleHtml, extractMeta(html, 'og:title') ?? label, href)
+  const announced = window ? { promotionWindow: window } : {}
+  if (!title) return { campaign: null, ...announced }
   const text = textFromHtml(articleHtml)
   const storeLink = linkedStoreCampaign(articleHtml, href)
   if (
@@ -1282,7 +1382,7 @@ async function parseBlogArticle(
       Boolean(storeLink.categoryUrl || storeLink.campaignPageUrl)
     )
   ) {
-    return { campaign: null }
+    return { campaign: null, ...announced }
   }
 
   const identity = storeLink.categoryUrl ?? href
@@ -1298,9 +1398,10 @@ async function parseBlogArticle(
     blogReportedState(timingText)
   )
   if (timing.ended) return { campaign: null, endedIdentity: identity }
-  if (!timing.state) return { campaign: null }
+  if (!timing.state) return { campaign: null, ...announced }
 
   return {
+    ...announced,
     allowsStoreNameMatch: Boolean(
       storeLink.campaignPageUrl && !storeLink.categoryUrl
     ),
@@ -1598,7 +1699,7 @@ export const runPlayStationStoreAdapter: StoreAdapter = async ({
     const result = detectedStoreCampaign(candidate, now)
     if (result.endedIdentity) endedIdentities.add(result.endedIdentity)
     if (!result.campaign && !result.endedIdentity && candidate.current) diagnostics.push({
-      code: 'PLAYSTATION_CURRENT_IDENTITY_UNRESOLVED', sourceUrl: canonicalCategoryUrl(candidate.categoryId),
+      code: 'PLAYSTATION_CURRENT_IDENTITY_UNRESOLVED', sourceUrl: candidateUrl(candidate),
     })
     return result.campaign ? [result.campaign] : []
   })
@@ -1635,13 +1736,16 @@ export const runPlayStationStoreAdapter: StoreAdapter = async ({
       : []
   })
 
+  const windows = blogResults.flatMap((result) =>
+    result.status === 'fulfilled' && result.value.promotionWindow ? [result.value.promotionWindow] : [])
   const campaigns = mergeCampaigns(storeCampaigns, blogCampaigns)
+    .map((entry) => withPromotionWindow(entry, windows, now))
   const currentSourceUids = new Set(
     campaigns.map(({ sourceUid }) => comparableIdentity(sourceUid))
   )
   // Current official promotion protects even a candidate whose name is unresolved.
   for (const candidate of candidates.values()) {
-    if (candidate.current) currentSourceUids.add(comparableIdentity(canonicalCategoryUrl(candidate.categoryId)))
+    if (candidate.current) currentSourceUids.add(comparableIdentity(candidateUrl(candidate)))
   }
   const verifiedBlogEnds = await verifyKnownBlogCampaigns(fetch, knownCampaigns, diagnostics)
   const commercialEnds = await knownCommercialEnds(fetch, knownCampaigns, currentSourceUids, diagnostics)

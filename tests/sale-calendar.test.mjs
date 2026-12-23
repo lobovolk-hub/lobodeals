@@ -121,3 +121,50 @@ test('campaigns link to their recurring-sale page only when one exists', () => {
   assert.match(linked, /href="\/es\/sales\/steam\/summer-sale"[^>]*>Fechas e historial/)
   assert.equal(renderToStaticMarkup(createElement(SeriesDatesLink, { locale: 'en', storeSlug: 'steam', campaignName: 'KONAMI Publisher Sale' })), '')
 })
+
+const { withoutSeasonalDuplicates } = calendar
+const { SeriesAnswer } = await loadModule('components/sale-calendar-parts.tsx')
+const undated = (id, name, first, last, store = 'playstation-store') => calendar.toHistoryCampaign(row({
+  campaign_key: id, store_slug: store, name, starts_on: null, ends_at: null,
+  first_seen_at: first + 'T12:00:00Z', last_confirmed_at: last + 'T12:00:00Z' }))
+
+test('a window longer than one sale states only its last sighting', () => {
+  const reused = undated('d', 'Devolver Digital Cyber Deals', '2026-08-27', '2026-12-03', 'nintendo-eshop')
+  assert.deepEqual(calendar.campaignDates(reused), { basis: 'last-seen', to: '2026-12-03' })
+  assert.equal(calendar.campaignStartDay(reused), '2026-12-03')
+  const html = renderToStaticMarkup(createElement(PastCampaignList, { locale: 'en', campaigns: [reused] }))
+  assert.match(html, /Last seen live/)
+  assert.doesNotMatch(html, /Aug 27/)
+})
+
+test('official instants use the US store day', () => {
+  assert.equal(calendar.boundaryDay({ precision: 'datetime', dateTime: '2027-01-04T07:59:00Z' }), '2027-01-03')
+})
+
+test('the running sale is not also listed as a past edition under its older address', () => {
+  const live = { ...official('new', 'Holiday Sale', '2026-12-21', '2027-01-20', 'live'), storeSlug: 'playstation-store' }
+  const sameEdition = undated('old', 'Holiday Sale', '2026-12-18', '2026-12-21')
+  const earlier = undated('halloween', 'Halloween', '2026-10-23', '2026-11-04')
+  assert.deepEqual(calendar.withoutCurrentEditions([sameEdition, earlier], [live], []).map(({ id }) => id), ['halloween'])
+  const lastYear = undated('last-year', 'Holiday Sale', '2025-12-18', '2026-01-08')
+  assert.deepEqual(calendar.withoutCurrentEditions([lastYear], [live], []).map(({ id }) => id), ['last-year'])
+})
+
+test('a page inside the Steam seasonal sale is not a second sale', () => {
+  const main = official('main', 'Steam Winter Sale', '2026-12-17', '2027-01-04', 'live')
+  const inside = official('inside', 'Winter Sale 2026 Featured Deep Discounts', '2026-12-17', '2027-01-04', 'live')
+  const publisher = official('publisher', 'WB Games Publisher Sale!', '2026-12-17', '2027-01-04', 'live')
+  assert.deepEqual(withoutSeasonalDuplicates([main, inside, publisher]).map(({ id }) => id), ['main', 'publisher'])
+  assert.deepEqual(withoutSeasonalDuplicates([inside]).map(({ id }) => id), ['inside'])
+})
+
+test('a sale page answers when it is and marks observed dates', () => {
+  const now = new Date('2026-12-23T20:00:00Z')
+  const answer = (summary, last, locale = 'en') => renderToStaticMarkup(createElement(SeriesAnswer, { locale, summary, last }))
+  const live = summarizeNextSale([official('w', 'Steam Winter Sale', '2026-12-17', '2027-01-04', 'live')], now)
+  assert.match(answer(live), /Live now until Jan 4, 2027\./)
+  assert.match(answer(live, undefined, 'es'), /Activa ahora, hasta el 4 ene 2027\./)
+  const none = answer(summarizeNextSale([], now), undated('b', 'Black Friday', '2026-11-04', '2026-11-16'))
+  assert.match(none, /not been announced yet/)
+  assert.match(none, /Last edition, as seen on LoboDeals: Nov 4, 2026 – Nov 16, 2026\./)
+})

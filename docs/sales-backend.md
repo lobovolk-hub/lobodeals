@@ -531,3 +531,17 @@ Applied transition migrations remain immutable history under
 `supabase/migrations/`; there is no separate operational legacy SQL directory,
 catalog/pricing pipeline, user-account backend, or ingestion worker in the
 current architecture.
+
+## Holiday coverage fixes — 23 December 2026
+
+- PlayStation: a promotion may link to its own store view (`EMS_VIEW`) instead
+  of a category. The view identity is accepted only from the same Deals/Latest
+  promotion surfaces, and its public URL uses the experience id Sony returns.
+- PlayStation Blog discovery reads the public `/feed/`; the blog's robots.txt
+  disallows `/category/`. Only sale-like posts are opened. A post dates a
+  promotion only when the Store shows it live under the same name and every
+  printed weekday agrees with the resolved date. Dates are stored as days.
+- Xbox: the end printed by the Sales hub is used. A yearless day resolves to
+  the identity year or the next one, whichever is closest to now.
+- Nintendo: the menu's featured promotions supply the end; PST/PDT are read.
+  A yearless January day resolves to next year only within 45 days.

@@ -38,7 +38,8 @@ export function summarizeNextSale(campaigns: readonly OfficialCampaign[], now: D
   const next = upcoming[0]
   const nextMajor = upcoming.find((entry) => entry.series)
   return {
-    live: live.find((entry) => entry.series) ?? live[0],
+    // A sale with a published end outranks permanent rotations such as weekly deals.
+    live: live.find((entry) => entry.series) ?? live.find((entry) => entry.to) ?? live[0],
     next,
     nextMajor: nextMajor && nextMajor !== next ? nextMajor : undefined,
   }

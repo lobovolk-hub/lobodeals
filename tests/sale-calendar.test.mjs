@@ -168,3 +168,12 @@ test('a sale page answers when it is and marks observed dates', () => {
   assert.match(none, /not been announced yet/)
   assert.match(none, /Last edition, as seen on LoboDeals: Nov 4, 2026 – Nov 16, 2026\./)
 })
+
+test('the highlighted live sale has a published end before permanent rotations', () => {
+  const weekly = official('weekly', 'This week’s digital game deals', undefined, undefined, 'live')
+  const dated = official('dated', 'Play the Hits Sale', undefined, '2027-01-03', 'live')
+  const now = new Date('2026-12-23T20:00:00Z')
+  assert.equal(summarizeNextSale([weekly, dated], now).live.campaign.id, 'dated')
+  assert.equal(summarizeNextSale([weekly], now).live.campaign.id, 'weekly')
+  assert.equal(series.matchSaleSeries('microsoft-store', 'Countdown Sale')?.slug, 'countdown-sale')
+})

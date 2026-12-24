@@ -312,7 +312,7 @@ test('sitemap contains only current canonical routes', async () => {
       'steam/winter-sale', 'steam/summer-sale', 'steam/spring-sale', 'steam/autumn-sale', 'steam/next-fest', 'steam/scream',
       'epic/mega-sale', 'epic/holiday-sale', 'epic/black-friday-sale', 'epic/halloween-sale',
       'playstation/days-of-play', 'playstation/black-friday', 'playstation/end-of-year-deals',
-      'playstation/holiday-sale', 'playstation/halloween-sale', 'nintendo/customer-appreciation-sale', 'xbox/gamescom-sale',
+      'playstation/holiday-sale', 'playstation/halloween-sale', 'nintendo/customer-appreciation-sale', 'xbox/countdown-sale', 'xbox/gamescom-sale',
       'xbox/black-friday-sale', 'xbox/game-awards-sale',
       'gog/winter-sale', 'gog/summer-sale', 'gog/black-friday',
       'ubisoft/winter-sale',

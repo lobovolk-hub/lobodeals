@@ -138,6 +138,13 @@ export const saleSeries: readonly SaleSeries[] = [
     },
   },
   {
+    slug: 'countdown-sale', storeSlug: 'microsoft-store', name: 'Xbox Countdown Sale', match: /\bcountdown sale\b/i,
+    about: {
+      en: 'Xbox Store’s end-of-year Countdown Sale for Xbox and PC.',
+      es: 'La Countdown Sale de fin de año de Xbox Store, para Xbox y PC.',
+    },
+  },
+  {
     slug: 'gamescom-sale', storeSlug: 'microsoft-store', name: 'Xbox gamescom Sale', match: /\bgamescom\b/i,
     about: {
       en: 'Xbox Store’s sale around gamescom, for Xbox and PC.',

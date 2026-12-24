@@ -367,7 +367,7 @@ try {
   }
   const sitemap = await fetchRoute(baseUrl, '/sitemap.xml', { 'accept-language': 'es' })
   assert.equal(sitemap.response.status, 200)
-  assert.equal((sitemap.body.match(/<loc>/g) || []).length, 82)
+  assert.equal((sitemap.body.match(/<loc>/g) || []).length, 84)
   assert.match(sitemap.body, /<loc>https:\/\/lobodeals\.com\/es\/sales\/steam<\/loc>/)
   assert.match(sitemap.body, /hreflang="es"/)
   const robots = await fetchRoute(baseUrl, '/robots.txt', { 'accept-language': 'es' })

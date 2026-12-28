@@ -14,7 +14,7 @@ import {
 import { t } from '@/lib/i18n'
 import type { Locale } from '@/lib/locale'
 import { localizedHref } from '@/lib/localized-routes'
-import { summarizeNextSale } from '@/lib/next-sale'
+import { nextSaleYear, summarizeNextSale, type NextSaleSummary } from '@/lib/next-sale'
 import { formatDay, formatDayRange, pastCampaigns, withoutCurrentEditions } from '@/lib/sale-calendar'
 import { getSeriesForStore, getStoreByCalendarSlug, storeCalendarPath, storeCalendarSlugs } from '@/lib/sale-series'
 import { getCampaignsByStore, projectCampaignStores, projectPublicCampaigns } from '@/lib/sales'
@@ -43,9 +43,7 @@ export function notFoundMetadata(locale: Locale): Metadata {
 }
 
 // Search results show this text: answer with official dates when they exist.
-async function calendarDescription(store: Store, locale: Locale): Promise<string> {
-  const [salesFeed, now] = await Promise.all([loadSalesFeed(), getSalesRenderTime()])
-  const { live, next, nextMajor } = summarizeNextSale(getCampaignsByStore(salesFeed.campaigns, store.slug), new Date(now))
+function calendarDescription(store: Store, { live, next, nextMajor }: NextSaleSummary, locale: Locale): string {
   const upcoming = nextMajor ?? next
   const facts = [
     ...(live?.to ? [t(locale, 'Live now: {sale}, until {date}.', { sale: live.campaign.name, date: formatDay(live.to, locale) })] : []),
@@ -61,13 +59,17 @@ async function calendarDescription(store: Store, locale: Locale): Promise<string
 export async function generateMetadata({ params, locale = 'en' }: CalendarPageProps): Promise<Metadata> {
   const store = getStoreByCalendarSlug((await params).store)
   if (!store) return notFoundMetadata(locale)
+  const [salesFeed, renderTime] = await Promise.all([loadSalesFeed(), getSalesRenderTime()])
+  const now = new Date(renderTime)
+  const summary = summarizeNextSale(getCampaignsByStore(salesFeed.campaigns, store.slug), now)
+  const year = nextSaleYear(summary, now)
   return createPageMetadata({
     locale,
     localizedDescription: true,
     title: locale === 'en'
-      ? `Next ${store.name} Sale: Dates & Sale Calendar`
-      : `Próxima oferta de ${store.name}: fechas y calendario`,
-    description: await calendarDescription(store, locale),
+      ? `Next ${store.name} Sale ${year}: Dates & Sale Calendar`
+      : `Próxima oferta de ${store.name} ${year}: fechas y calendario`,
+    description: calendarDescription(store, summary, locale),
     canonical: storeCalendarPath(store.slug as StoreSlug),
   })
 }

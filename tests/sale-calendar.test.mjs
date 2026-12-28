@@ -78,7 +78,7 @@ test('every active store has one calendar and series match only their own store'
   assert.equal(series.getStoreByCalendarSlug('ea'), undefined)
 })
 
-const { summarizeNextSale } = await loadModule('lib/next-sale.ts')
+const { nextSaleYear, summarizeNextSale } = await loadModule('lib/next-sale.ts')
 const { NextSaleAnswer } = await loadModule('components/sale-calendar-parts.tsx')
 const { SeriesDatesLink } = await loadModule('components/series-dates-link.tsx')
 
@@ -107,6 +107,17 @@ test('next sale answers live, next and next major from official dates only', () 
 
   const es = renderToStaticMarkup(createElement(NextSaleAnswer, { locale: 'es', storeName: 'Steam', summary }))
   assert.match(es, /Próxima gran oferta: <a[^>]*href="\/es\/sales\/steam\/spring-sale"/)
+})
+
+test('the calendar title year follows the next sale, not only the clock', () => {
+  const year = (campaigns, now) => nextSaleYear(summarizeNextSale(campaigns, new Date(now)), new Date(now))
+  const december = '2026-12-28T03:00:00Z'
+  assert.equal(year([official('f', 'Steam Fest', '2027-01-14', '2027-01-18', 'upcoming')], december), '2027')
+  assert.equal(year([official('e', 'Steam Fest', '2026-12-30', '2027-01-04', 'upcoming')], december), '2026')
+  assert.equal(year([official('w', 'Steam Winter Sale', '2026-12-17', '2027-01-04', 'live')], december), '2027')
+  assert.equal(year([official('d', 'Weekly Deals', undefined, undefined, 'live')], december), '2026')
+  assert.equal(year([], '2027-01-01T05:00:00Z'), '2026')
+  assert.equal(year([], '2027-01-01T09:00:00Z'), '2027')
 })
 
 test('a store without an announced next sale says so instead of guessing', () => {

@@ -261,16 +261,23 @@ try {
     ['/services/epic-games-store', 'Epic Games Store Sales — Live & Upcoming'],
     ['/services/gog', 'GOG Sales — Live & Upcoming'],
     ['/services/ubisoft-store', 'Ubisoft Store Sales — Live & Upcoming'],
-    ['/sales/steam', 'Next Steam Sale: Dates & Sale Calendar'],
-    ['/sales/xbox', 'Next Xbox Store Sale: Dates & Sale Calendar'],
+    ['/sales/steam', 'Next Steam Sale {year}: Dates & Sale Calendar'],
+    ['/sales/xbox', 'Next Xbox Store Sale {year}: Dates & Sale Calendar'],
   ])
 
-  for (const [route, expectedTitle] of socialTitles) {
+  for (const [route, titleTemplate] of socialTitles) {
     const { body } = await fetchRoute(baseUrl, route)
     const expectedCanonical = canonicalRoutes.get(route)
 
     assert.ok(expectedCanonical, route)
     const documentTitle = body.match(/<title>([^<]+)<\/title>/)?.[1]?.replaceAll('&amp;', '&')
+    // Calendar titles carry the year of the next sale: this year or the next one.
+    const year = documentTitle?.match(/ (20\d\d): /)?.[1] ?? ''
+    if (titleTemplate.includes('{year}')) {
+      const thisYear = Number(new Date().toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric' }))
+      assert.ok([thisYear, thisYear + 1].includes(Number(year)), `${route} title year`)
+    }
+    const expectedTitle = titleTemplate.replace('{year}', year)
     assert.equal(documentTitle, route === '/' ? expectedTitle : `${expectedTitle} | LoboDeals`, `${route} title template`)
 
     assert.equal(

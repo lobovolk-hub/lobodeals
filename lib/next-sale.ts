@@ -25,6 +25,17 @@ function answer(campaign: OfficialCampaign): SaleAnswer {
 }
 
 /**
+ * Year for a store calendar title. The announced next sale decides it; without
+ * one, a live sale that ends next year means the following one is next year too.
+ */
+export function nextSaleYear({ live, next }: NextSaleSummary, now: Date): string {
+  if (next?.from) return next.from.slice(0, 4)
+  const today = boundaryDay({ precision: 'datetime', dateTime: now.toISOString() }).slice(0, 4)
+  const liveEnd = live?.to?.slice(0, 4) ?? today
+  return liveEnd > today ? liveEnd : today
+}
+
+/**
  * Answers "when is the next sale?" for one store from its current official
  * campaigns only. Upcoming campaigns need an official start to be ordered;
  * "major" means one of the recurring sales in lib/sale-series.ts.

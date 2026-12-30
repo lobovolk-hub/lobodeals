@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // A cached page older than this is rebuilt before it is served, never shown stale.
+  expireTime: 3600,
+  // The two languages have separate root layouts, so unmatched URLs need their own document.
+  experimental: { globalNotFound: true },
   async redirects() {
     return [
       {

@@ -86,7 +86,7 @@ test('runtime has no retired logo renderer or retired store logos', async () => 
     assert.doesNotMatch(source, /\/services\/(?:ea-app|battle-net|rockstar-store)\//, file)
     assert.doesNotMatch(source, /StoreLogo|no verified local logo|Steam, visual reference/, file)
   }
-  const layout = await readFile('app/layout.tsx', 'utf8')
+  const layout = await readFile('components/site-document.tsx', 'utf8')
   assert.match(layout, /identityRoboto = Roboto\(/)
   assert.match(layout, /weight: '900'/)
   const css = await readFile('app/globals.css', 'utf8')

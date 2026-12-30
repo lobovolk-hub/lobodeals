@@ -219,6 +219,12 @@ archive, legacy, backup, `.old`, or `.bak` copies.
 This repository uses Next.js 16. When behavior depends on framework details,
 inspect the installed documentation under `node_modules/next/dist/docs`.
 
+Public pages are cached copies (29 Dec 2026, to stay inside Vercel's free CPU
+quota): rebuilt after 30 minutes, never shown past one hour. Do not read
+headers, cookies, `searchParams` or `connection()` in pages, layouts or
+components; one such read makes every page render per visit. Each language has
+its own root layout (`app/(en)`, `app/es`).
+
 After every broad change run:
 
 - `npm test`

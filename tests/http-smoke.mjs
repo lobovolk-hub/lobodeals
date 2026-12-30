@@ -170,6 +170,14 @@ try {
     assertHreflang(body, route)
   }
 
+  // Every page is served from the cache: rebuilt after 30 minutes, never shown past an hour.
+  for (const route of [...currentRoutes, '/es', '/es/sales', '/es/sales/steam', '/es/sales/steam/winter-sale', '/es/services/gog']) {
+    const { response } = await fetchRoute(baseUrl, route, { 'user-agent': 'facebookexternalhit/1.1' })
+    assert.equal(response.status, 200, route)
+    assert.equal(response.headers.get('x-nextjs-cache'), 'HIT', `${route} cache`)
+    if (route !== '/about') assert.equal(response.headers.get('cache-control'), 's-maxage=1800, stale-while-revalidate=1800', route)
+  }
+
   const redirects = new Map([
     ['/deals', '/sales'],
     ['/services/playstation-store', '/playstation'],
@@ -205,8 +213,11 @@ try {
   ]
 
   for (const route of retiredRoutes) {
-    const { response } = await fetchRoute(baseUrl, route)
+    const { response, body } = await fetchRoute(baseUrl, route)
     assert.equal(response.status, 404, route)
+    assert.match(body, /<html[^>]*lang="en"/, route)
+    assert.match(body, /<meta name="robots" content="noindex/, route)
+    assert.doesNotMatch(body, /content="index, follow"/, route)
   }
 
   // Official store logos are static files, never caught by the profile 404 guard.
@@ -338,6 +349,7 @@ try {
     const { response, body } = await fetchRoute(baseUrl, route, { cookie: 'lobodeals_language=es', 'accept-language': 'es' })
     assert.equal(response.status, 404, route)
     assert.equal(response.headers.get('location'), null, route)
+    assert.match(body, /<meta name="robots" content="noindex/, route)
     assert.match(body, route.startsWith('/es/') ? /<html[^>]*lang="es"/ : /<html[^>]*lang="en"/, route)
   }
 

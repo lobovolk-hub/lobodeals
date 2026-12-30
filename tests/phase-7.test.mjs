@@ -45,7 +45,7 @@ test('public product surfaces do not expose the internal market', async () => {
     /\b(?:United States|USA|US market|U\.S\. market|tracked market)\b/i
   )
 
-  const layout = await source('app/layout.tsx')
+  const layout = await source('components/site-document.tsx')
 
   assert.doesNotMatch(layout, /locale:\s*'en_US'/)
 })
@@ -201,7 +201,7 @@ test('About explains the approved product boundary', async () => {
 })
 
 test('existing GTM integration remains conditional', async () => {
-  const layout = await source('app/layout.tsx')
+  const layout = await source('components/site-document.tsx')
 
   assert.match(layout, /NEXT_PUBLIC_GTM_ID/)
   assert.match(layout, /\^GTM-\[A-Z0-9\]\+\$/)
@@ -211,7 +211,7 @@ test('existing GTM integration remains conditional', async () => {
 })
 
 test('one global client listener owns outbound analytics', async () => {
-  const layout = await source('app/layout.tsx')
+  const layout = await source('components/site-document.tsx')
   const analytics = await source(
     'components/outbound-analytics.tsx'
   )

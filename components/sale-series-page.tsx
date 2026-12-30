@@ -60,7 +60,8 @@ function campaignDay(campaign: OfficialCampaign, history: readonly HistoryCampai
 }
 
 async function loadSeries(series: SaleSeries) {
-  const [salesFeed, history, now] = await Promise.all([loadSalesFeed(), loadSalesHistory(), getSalesRenderTime()])
+  const [salesFeed, history] = await Promise.all([loadSalesFeed(), loadSalesHistory()])
+  const now = await getSalesRenderTime(salesFeed.sourceUnavailable || history.unavailable)
   const current = getCampaignsByStore(salesFeed.campaigns, series.storeSlug)
     .filter((campaign) => series.match.test(campaign.name.trim()))
   const matchedHistory = history.campaigns.filter((campaign) =>

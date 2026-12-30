@@ -215,7 +215,17 @@ test('public route implementations match the approved surface', async () => {
     .sort()
 
   assert.deepEqual(routeEntries, [
-    'app/about/page.tsx',
+    'app/(en)/about/page.tsx',
+    'app/(en)/nintendo/page.tsx',
+    'app/(en)/page.tsx',
+    'app/(en)/pc/page.tsx',
+    'app/(en)/playstation/page.tsx',
+    'app/(en)/sales/[store]/[series]/page.tsx',
+    'app/(en)/sales/[store]/page.tsx',
+    'app/(en)/sales/page.tsx',
+    'app/(en)/services/[slug]/page.tsx',
+    'app/(en)/xbox/page.tsx',
+    'app/es/404/page.tsx',
     'app/es/about/page.tsx',
     'app/es/nintendo/page.tsx',
     'app/es/page.tsx',
@@ -226,17 +236,8 @@ test('public route implementations match the approved surface', async () => {
     'app/es/sales/page.tsx',
     'app/es/services/[slug]/page.tsx',
     'app/es/xbox/page.tsx',
-    'app/nintendo/page.tsx',
-    'app/page.tsx',
-    'app/pc/page.tsx',
-    'app/playstation/page.tsx',
-    'app/sales/[store]/[series]/page.tsx',
-    'app/sales/[store]/page.tsx',
-    'app/sales/page.tsx',
-    'app/services/[slug]/page.tsx',
-    'app/xbox/page.tsx',
   ])
-  assert.equal(await exists('app/services/page.tsx'), false)
+  assert.equal(await exists('app/(en)/services/page.tsx'), false)
 
   for (const retiredPath of [
     'app/auth',

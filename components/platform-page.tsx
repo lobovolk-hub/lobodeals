@@ -25,7 +25,7 @@ export async function PlatformPage({ locale = 'en',  platform, name }: PlatformP
   const platformStores = getStoresByPlatform(platform)
   const singleStore = platformStores.length === 1 ? platformStores[0] : null
   const salesFeed = await loadSalesFeed()
-  const initialTime = await getSalesRenderTime()
+  const initialTime = await getSalesRenderTime(salesFeed.sourceUnavailable)
   const campaigns = getCampaignsByPlatform(
     salesFeed.campaigns,
     platform

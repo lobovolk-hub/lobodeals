@@ -94,7 +94,7 @@ test('selector writes preference before full navigation and preserves the query/
   assert.equal(LanguageSelector({ locale: 'es' }), null)
 })
 
-test('actual proxy redirects at most once, records explicit ES and protects request locale from spoofing', async () => {
+test('actual proxy redirects at most once, records explicit ES and sends unknown Spanish URLs to one 404', async () => {
   const { NextRequest } = require('next/server')
   const { proxy } = await evaluate('proxy.ts', {
     'next/server': require('next/server'),
@@ -111,21 +111,19 @@ test('actual proxy redirects at most once, records explicit ES and protects requ
   const explicit = proxy(request('/es/sales', { cookie: 'lobodeals_language=en' }))
   assert.equal(explicit.status, 200)
   assert.equal(explicit.cookies.get('lobodeals_language').value, 'es')
-  assert.equal(explicit.headers.get('x-middleware-request-x-lobodeals-locale'), 'es')
-  const english = proxy(request('/sales', { cookie: 'lobodeals_language=es', 'accept-language': 'es', 'x-lobodeals-locale': 'es' }))
+  const english = proxy(request('/sales', { cookie: 'lobodeals_language=es', 'accept-language': 'es' }))
   assert.equal(english.status, 200)
   assert.equal(english.headers.get('location'), null)
   assert.equal(english.cookies.get('lobodeals_language').value, 'en')
-  assert.equal(english.headers.get('x-middleware-request-x-lobodeals-locale'), 'en')
+  const target = proxy(request('/es/404'))
+  assert.equal(target.headers.get('x-middleware-rewrite'), null)
+  assert.equal(target.status, 404)
   for (const path of ['/es/not-found.html', '/es/services/not-a-store', '/es/services/microsoft-store']) {
     const response = proxy(request(path, { cookie: 'lobodeals_language=en' }))
     assert.equal(response.headers.get('location'), null)
-    assert.equal(response.headers.get('x-middleware-request-x-lobodeals-locale'), 'es')
     assert.equal(response.cookies.get('lobodeals_language'), undefined)
-    if (path.includes('/services/')) {
-      assert.equal(response.status, 404)
-      assert.equal(new URL(response.headers.get('x-middleware-rewrite')).pathname, '/es/404')
-    }
+    assert.equal(response.status, 404)
+    assert.equal(new URL(response.headers.get('x-middleware-rewrite')).pathname, '/es/404')
   }
   for (const headers of [{ 'user-agent': 'Twitterbot' }, { purpose: 'prefetch' }, { accept: 'text/x-component' }]) {
     const response = proxy(request('/sales', { 'accept-language': 'es', ...headers }))

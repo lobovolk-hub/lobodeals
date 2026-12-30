@@ -156,7 +156,7 @@ test('each metadata route is indexed in both languages with its own canonical, h
   assert.equal(createPageMetadata({ title: 'Sales', description: 'Live and upcoming official digital store sale campaigns.', canonical: '/sales', locale: 'es' }).title, 'Ofertas')
 })
 
-test('sitemap lists every page in both languages with hreflang pairs, robots allows crawlers, root SSR reads validated path locale', async () => {
+test('sitemap lists every page in both languages with hreflang pairs, robots allows crawlers, each language has its own document', async () => {
   const { default: sitemap } = await loadModule('app/sitemap.ts')
   assert.equal(sitemap().length, 84)
   assert.equal(sitemap().filter(({ url }) => new URL(url).pathname.startsWith('/es')).length, 42)
@@ -168,8 +168,20 @@ test('sitemap lists every page in both languages with hreflang pairs, robots all
   const { default: robots } = await loadModule('app/robots.ts')
   assert.equal(robots().rules.allow, '/')
   assert.equal(robots().rules.disallow, undefined)
-  assert.match(await source('app/layout.tsx'), /const locale = await requestLocale\(\)[\s\S]*lang=\{locale\}/)
-  assert.match(await source('proxy.ts'), /headers\.set\('x-lobodeals-locale', localeFromPath\(pathname\)\)/)
+  assert.match(await source('components/site-document.tsx'), /lang=\{locale\}/)
+  assert.match(await source('app/(en)/layout.tsx'), /<SiteDocument locale="en">/)
+  assert.match(await source('app/es/layout.tsx'), /<SiteDocument locale="es">/)
+})
+
+test('no public page depends on the request, so every page stays cacheable', async () => {
+  const { readdir } = await import('node:fs/promises')
+  for (const directory of ['app', 'components', 'lib']) {
+    for (const file of await readdir(directory, { recursive: true })) {
+      if (!/\.tsx?$/.test(file)) continue
+      const text = await source(`${directory}/${file.replaceAll('\\', '/')}`)
+      assert.doesNotMatch(text, /next\/headers|\bconnection\(|\bsearchParams\b|force-dynamic|no-store|unstable_noStore/, file)
+    }
+  }
 })
 
 test('Spanish date-only uses the twelve approved months without an invented hour', () => {

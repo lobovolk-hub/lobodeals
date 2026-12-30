@@ -165,7 +165,7 @@ test('EN/ES Home, Sales, platforms and profiles retain the single loader and ana
     assert.match(text, /loadSalesFeed\(\)/)
     assert.doesNotMatch(text, /epic_public_scan_generation/)
   }
-  for (const prefix of ['', 'es/']) for (const route of ['', 'sales/', 'pc/', 'playstation/', 'nintendo/', 'xbox/', 'services/[slug]/']) {
+  for (const prefix of ['(en)/', 'es/']) for (const route of ['', 'sales/', 'pc/', 'playstation/', 'nintendo/', 'xbox/', 'services/[slug]/']) {
     const text = await readFile(`app/${prefix}${route}page.tsx`, 'utf8')
     assert.match(text, /HomePage|SalesPage|PlatformPage|StoreProfilePage/)
   }

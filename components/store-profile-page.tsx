@@ -62,7 +62,7 @@ export default async function StoreProfilePage({ params, locale = 'en' }: StoreP
   if (!store || !storeProfileStaticParams.some((entry) => entry.slug === slug)) notFound()
 
   const salesFeed = await loadSalesFeed()
-  const initialTime = await getSalesRenderTime()
+  const initialTime = await getSalesRenderTime(salesFeed.sourceUnavailable)
   const campaigns = getCampaignsByStore(salesFeed.campaigns, store.slug)
   const publicCampaigns = projectPublicCampaigns(campaigns)
   const campaignStores = projectCampaignStores([store])

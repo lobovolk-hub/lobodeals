@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from 'next'
+import type { ReactNode } from 'react'
 import Script from 'next/script'
 import { OutboundAnalytics } from '@/components/outbound-analytics'
 import { Geist, Geist_Mono, Roboto } from 'next/font/google'
 import { SiteFooter, SiteHeader } from '@/components/site-shell'
-import './globals.css'
-import { requestLocale } from '@/lib/request-locale'
+import '@/app/globals.css'
+import type { Locale } from '@/lib/locale'
 import { createHomeMetadata } from '@/lib/seo'
 import { t } from '@/lib/i18n'
 
@@ -36,8 +37,7 @@ const gtmId =
     ? configuredGtmId
     : undefined
 
-export async function generateMetadata(): Promise<Metadata> {
-  const locale = await requestLocale()
+export function createSiteMetadata(locale: Locale): Metadata {
   const home = createHomeMetadata(locale)
   return {
     ...home,
@@ -51,17 +51,27 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-export const viewport: Viewport = {
+export function createNotFoundMetadata(locale: Locale): Metadata {
+  return {
+    ...createSiteMetadata(locale),
+    title: { absolute: `${t(locale, '404 · Not found')} | LoboDeals` },
+    alternates: { canonical: null },
+    robots: { index: false, follow: true },
+    openGraph: null,
+    twitter: null,
+  }
+}
+
+export const siteViewport: Viewport = {
   themeColor: '#101010',
   colorScheme: 'dark',
 }
 
-export default async function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode
-}>) {
-  const locale = await requestLocale()
+/**
+ * The whole HTML shell. Each language has its own root layout with a fixed
+ * locale: reading the request here would make every page uncacheable.
+ */
+export function SiteDocument({ locale, children }: Readonly<{ locale: Locale; children: ReactNode }>) {
   return (
     <html
       lang={locale}

@@ -40,7 +40,7 @@ async function renderHomeRoute(file) {
 }
 
 test('English home renders exactly one safely serialized WebSite with only the approved fields', async () => {
-  const { html } = await renderHomeRoute('app/page.tsx')
+  const { html } = await renderHomeRoute('app/(en)/page.tsx')
   const scripts = [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
   assert.equal(scripts.length, 1)
   assert.deepEqual(JSON.parse(scripts[0][1]), {
@@ -69,7 +69,7 @@ test('structured data is only the English root identity; sales are never marked 
       if (/application\/ld\+json|schema\.org|@context/.test(source)) declarations.push(path)
     }
   }
-  assert.deepEqual(declarations, ['app/page.tsx'])
+  assert.deepEqual(declarations, ['app/(en)/page.tsx'])
 })
 
 for (const [locale, copy, otherCopy] of [['en', enCopy, esCopy], ['es', esCopy, enCopy]]) {
@@ -88,7 +88,7 @@ for (const [locale, copy, otherCopy] of [['en', enCopy, esCopy], ['es', esCopy, 
 }
 
 test('home route metadata indexes both languages with their own canonical and hreflang pair', async () => {
-  for (const [file, english] of [['app/page.tsx', true], ['app/es/page.tsx', false]]) {
+  for (const [file, english] of [['app/(en)/page.tsx', true], ['app/es/page.tsx', false]]) {
     const { metadata } = await renderHomeRoute(file)
     assert.deepEqual(metadata.robots, { index: true, follow: true })
     assert.equal(metadata.alternates.canonical, english ? '/' : '/es')

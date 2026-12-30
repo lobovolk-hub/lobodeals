@@ -59,8 +59,8 @@ function calendarDescription(store: Store, { live, next, nextMajor }: NextSaleSu
 export async function generateMetadata({ params, locale = 'en' }: CalendarPageProps): Promise<Metadata> {
   const store = getStoreByCalendarSlug((await params).store)
   if (!store) return notFoundMetadata(locale)
-  const [salesFeed, renderTime] = await Promise.all([loadSalesFeed(), getSalesRenderTime()])
-  const now = new Date(renderTime)
+  const salesFeed = await loadSalesFeed()
+  const now = new Date(await getSalesRenderTime(salesFeed.sourceUnavailable))
   const summary = summarizeNextSale(getCampaignsByStore(salesFeed.campaigns, store.slug), now)
   const year = nextSaleYear(summary, now)
   return createPageMetadata({
@@ -78,9 +78,8 @@ export default async function SaleCalendarPage({ params, locale = 'en' }: Calend
   const store = getStoreByCalendarSlug((await params).store)
   if (!store) notFound()
 
-  const [salesFeed, history, initialTime] = await Promise.all([
-    loadSalesFeed(), loadSalesHistory(), getSalesRenderTime(),
-  ])
+  const [salesFeed, history] = await Promise.all([loadSalesFeed(), loadSalesHistory()])
+  const initialTime = await getSalesRenderTime(salesFeed.sourceUnavailable || history.unavailable)
   const campaigns = getCampaignsByStore(salesFeed.campaigns, store.slug)
   const currentIds = new Set(campaigns.map((campaign) => campaign.id))
   const storeHistory = history.campaigns.filter((campaign) => campaign.storeSlug === store.slug)

@@ -22,7 +22,7 @@ test('platform hero keeps the approved rich shared visual baseline without assig
   const page = await source('components/platform-page.tsx')
   const routeSources = await Promise.all(
     ['playstation', 'pc', 'nintendo', 'xbox'].map((route) =>
-      source(`app/${route}/page.tsx`)
+      source(`app/(en)/${route}/page.tsx`)
     )
   )
 

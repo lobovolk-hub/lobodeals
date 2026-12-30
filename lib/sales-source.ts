@@ -16,6 +16,12 @@ export type { SalesAvailability } from './sales-availability'
 const EMPTY_CAMPAIGN_FEED: readonly OfficialCampaign[] = Object.freeze([])
 const EMPTY_AVAILABILITY: readonly SalesAvailability[] = Object.freeze([])
 
+/**
+ * How long a page and its Sales data are reused. The monitor scans every four
+ * hours; next.config.ts (expireTime) sets the age after which no copy is shown.
+ */
+const SALES_REVALIDATE_SECONDS = 1800
+
 export type SalesFeed = Readonly<{
   campaigns: readonly OfficialCampaign[]
   availability: readonly SalesAvailability[]
@@ -97,7 +103,7 @@ async function loadCampaigns(): Promise<Readonly<{
       `${baseUrl}/rest/v1/rpc/read_sales_public_snapshot`,
       {
         headers: { apikey: publishableKey },
-        next: { revalidate: 300 },
+        next: { revalidate: SALES_REVALIDATE_SECONDS },
       }
     )
     if (!response.ok) {
@@ -155,7 +161,7 @@ async function loadAvailability(): Promise<Readonly<{
   try {
     const response = await fetch(
       `${baseUrl}/functions/v1/campaign-monitoring`,
-      { next: { revalidate: 300 } }
+      { next: { revalidate: SALES_REVALIDATE_SECONDS } }
     )
     if (!response.ok) {
       console.error(`Sales availability returned HTTP ${response.status}`)
